@@ -1,0 +1,1869 @@
+<title>Security Campaign Agent — Complete Design &amp; Exploration</title>
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; }
+  }
+
+  :root {
+    --paper: #eef1f5;
+    --paper-panel: #e3e9ef;
+    --sheet: #f4f6f8;
+    --ink: #16222e;
+    --ink-soft: #3a4856;
+    --muted: #5e6b78;
+    --rule: #2f5e7c;
+    --rule-soft: rgba(47, 94, 124, 0.32);
+    --accent: #b0591f;
+    --accent-soft: rgba(176, 89, 31, 0.12);
+    --accent2: #2f6b4a;
+    --accent2-soft: rgba(47, 107, 74, 0.12);
+    --grid-line: rgba(47, 94, 124, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0e1720; --paper-panel: #13202b; --sheet: #eef2f5; --ink: #dce4ea;
+      --ink-soft: #b7c2cc; --muted: #8a96a3; --rule: #5b93b5; --rule-soft: rgba(91,147,181,0.35);
+      --accent: #e0925a; --accent-soft: rgba(224,146,90,0.16); --accent2: #5fae85;
+      --accent2-soft: rgba(95,174,133,0.16); --grid-line: rgba(91,147,181,0.14);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0e1720; --paper-panel: #13202b; --sheet: #eef2f5; --ink: #dce4ea;
+    --ink-soft: #b7c2cc; --muted: #8a96a3; --rule: #5b93b5; --rule-soft: rgba(91,147,181,0.35);
+    --accent: #e0925a; --accent-soft: rgba(224,146,90,0.16); --accent2: #5fae85;
+    --accent2-soft: rgba(95,174,133,0.16); --grid-line: rgba(91,147,181,0.14);
+  }
+  :root[data-theme="light"] {
+    --paper: #eef1f5; --paper-panel: #e3e9ef; --sheet: #f4f6f8; --ink: #16222e;
+    --ink-soft: #3a4856; --muted: #5e6b78; --rule: #2f5e7c; --rule-soft: rgba(47,94,124,0.32);
+    --accent: #b0591f; --accent-soft: rgba(176,89,31,0.12); --accent2: #2f6b4a;
+    --accent2-soft: rgba(47,107,74,0.12); --grid-line: rgba(47,94,124,0.12);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--ink);
+    font-family: Charter, "Iowan Old Style", "Source Serif 4", Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, "Liberation Mono", monospace; }
+
+  a { color: var(--rule); text-decoration-color: var(--rule-soft); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: currentColor; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  main { max-width: 880px; margin: 0 auto; padding: 3.5rem 1.5rem 6rem; }
+
+  header.doc-header { margin-bottom: 2.5rem; }
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+    font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600; margin: 0 0 0.9rem;
+  }
+  h1.doc-title {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    font-weight: 700; font-size: clamp(1.9rem, 4vw, 2.6rem); letter-spacing: -0.01em;
+    line-height: 1.15; margin: 0 0 0.85rem; text-wrap: balance; color: var(--ink);
+  }
+  p.doc-sub { max-width: 62ch; color: var(--ink-soft); font-size: 1.12rem; margin: 0 0 1.75rem; }
+
+  .title-block {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1.5px solid var(--rule); border-bottom: 1px solid var(--rule-soft);
+  }
+  .title-block dl { margin: 0; padding: 0.6rem 1rem 0.7rem 0; border-left: 1px solid var(--rule-soft); }
+  .title-block dl:first-child { padding-left: 0; border-left: none; }
+  .title-block dt {
+    font-family: ui-monospace, "SF Mono", monospace; font-size: 0.62rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem;
+  }
+  .title-block dd { margin: 0; font-family: ui-monospace, "SF Mono", monospace; font-size: 0.8rem; color: var(--ink); }
+
+  .master-toc { margin: 2.75rem 0 1rem; padding: 1.5rem 1.7rem; background: var(--paper-panel); border: 1px solid var(--rule-soft); }
+  .master-toc p.label { margin: 0 0 1rem; font-family: ui-monospace, "SF Mono", monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .master-toc ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
+  .master-toc li { display: flex; gap: 0.9rem; align-items: baseline; flex-wrap: wrap; }
+  .master-toc .roman { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.78rem; color: var(--accent); font-weight: 700; min-width: 1.7rem; }
+  .master-toc a { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.95rem; color: var(--ink); }
+  .master-toc a:hover { color: var(--rule); }
+  .master-toc .part-desc { color: var(--muted); font-size: 0.84rem; font-family: Charter, serif; }
+
+  nav.toc { margin: 2rem 0 3rem; padding: 1.1rem 1.3rem; background: var(--paper-panel); border: 1px solid var(--rule-soft); }
+  nav.toc p { margin: 0 0 0.6rem; font-family: ui-monospace, "SF Mono", monospace; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  nav.toc ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 2rem; }
+  nav.toc li { break-inside: avoid; margin-bottom: 0.4rem; }
+  nav.toc a { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.85rem; color: var(--ink-soft); }
+  nav.toc a:hover { color: var(--rule); }
+
+  .part-header { margin: 5.5rem 0 2.25rem; padding-top: 3rem; border-top: 3px solid var(--rule); }
+  .part-header:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+  .part-label { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0 0 0.6rem; }
+  .part-title { font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace; font-weight: 700; font-size: clamp(1.55rem, 3.6vw, 2.1rem); letter-spacing: -0.01em; margin: 0 0 0.8rem; color: var(--ink); text-wrap: balance; }
+  .part-sub { max-width: 64ch; color: var(--ink-soft); font-size: 1.05rem; margin: 0; }
+
+  section { margin: 3.4rem 0; }
+  .sec-eyebrow { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rule); margin: 0 0 0.5rem; }
+  h2 {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace; font-weight: 700;
+    font-size: clamp(1.2rem, 2.6vw, 1.5rem); letter-spacing: -0.005em; margin: 0 0 1.1rem;
+    text-wrap: balance; padding-bottom: 0.6rem; border-bottom: 1px solid var(--rule-soft);
+  }
+  h3 { font-family: ui-monospace, "SF Mono", monospace; font-weight: 600; font-size: 1.0rem; color: var(--ink); margin: 1.8rem 0 0.7rem; }
+
+  section > p, section > ul, section > ol { max-width: 68ch; }
+  p { margin: 0 0 1.15rem; }
+  ul, ol { padding-left: 1.3rem; margin: 0 0 1.15rem; }
+  li { margin-bottom: 0.45rem; }
+  strong { color: var(--ink); font-weight: 700; }
+  em.term { font-style: italic; color: var(--ink-soft); }
+
+  .callout { max-width: 68ch; margin: 1.6rem 0; padding: 1rem 1.25rem; border-left: 3px solid var(--accent); background: var(--accent-soft); }
+  .callout.good { border-left-color: var(--accent2); background: var(--accent2-soft); }
+  .callout .callout-label { display: block; font-family: ui-monospace, "SF Mono", monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.4rem; font-weight: 700; }
+  .callout.good .callout-label { color: var(--accent2); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .panel { margin: 1.6rem 0; border: 1px solid var(--rule-soft); background: var(--paper-panel); }
+  .panel-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.55rem 0.95rem; border-bottom: 1px solid var(--rule-soft); font-family: ui-monospace, "SF Mono", monospace; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rule); }
+  .panel-caption span.tag { color: var(--muted); text-transform: none; letter-spacing: 0; }
+  .panel.diagram { background: var(--sheet); }
+  .panel.diagram .diagram-body { padding: 1.1rem 1.1rem 0.6rem; overflow-x: auto; color: #16222e; cursor: zoom-in; }
+  .panel.diagram .diagram-body pre.mermaid { margin: 0; }
+  .panel.diagram .diagram-body:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .zoom-hint { margin: 0; padding: 0.5rem 1.1rem 0.9rem; text-align: right; font-family: ui-monospace, "SF Mono", monospace; font-size: 0.66rem; letter-spacing: 0.04em; color: var(--muted); }
+
+  pre.code { margin: 0; padding: 1rem 1.15rem; overflow-x: auto; font-family: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace; font-size: 0.84rem; line-height: 1.55; color: var(--ink); }
+  code.inline { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.88em; background: var(--paper-panel); padding: 0.1em 0.35em; border-radius: 2px; }
+
+  .tree { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.82rem; line-height: 1.7; padding: 1rem 1.15rem; color: var(--ink-soft); white-space: pre; overflow-x: auto; }
+  .tree .path { color: var(--ink); }
+  .tree .note { color: var(--muted); font-style: italic; }
+
+  table.spec { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  table.spec th, table.spec td { text-align: left; padding: 0.6rem 0.95rem; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+  table.spec th { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  table.spec td code { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.85em; }
+  table.spec tr:last-child td { border-bottom: none; }
+  .scroll-x { overflow-x: auto; }
+
+  .pill { display: inline-flex; align-items: center; gap: 0.35em; font-family: ui-monospace, "SF Mono", monospace; font-size: 0.72rem; letter-spacing: 0.03em; padding: 0.15em 0.55em; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .pill::before { content: ""; width: 0.5em; height: 0.5em; border-radius: 999px; background: currentColor; }
+  .pill--untested { color: var(--muted); background: transparent; }
+  .pill--testing { color: var(--rule); background: rgba(47,94,124,0.08); }
+  .pill--confirmed { color: var(--accent2); background: var(--accent2-soft); }
+  .pill--refuted { color: var(--muted); background: var(--paper-panel); }
+  .pill--inconclusive { color: var(--accent); background: var(--accent-soft); border-style: dashed; }
+  .pill--yes, .pill--open, .pill--ready, .pill--full { color: var(--accent2); background: var(--accent2-soft); }
+  .pill--no, .pill--closed, .pill--none { color: var(--muted); background: var(--paper-panel); }
+  .pill--partial, .pill--wrap { color: var(--accent); background: var(--accent-soft); border-style: dashed; }
+
+  .invariants { max-width: 68ch; margin: 1.6rem 0; padding: 0; list-style: none; }
+  .invariants li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.9rem; padding: 0.9rem 0; border-bottom: 1px solid var(--rule-soft); }
+  .invariants li:first-child { border-top: 1px solid var(--rule-soft); }
+  .invariants .num { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.82rem; color: var(--accent); font-weight: 700; padding-top: 0.1rem; }
+
+  .phases, .ladder { max-width: 68ch; margin: 1.6rem 0; padding: 0; list-style: none; counter-reset: phase; }
+  .phases li, .ladder li { counter-increment: phase; position: relative; padding: 0 0 1.4rem 2.4rem; border-left: 1px solid var(--rule-soft); margin-left: 0.6rem; }
+  .phases li:last-child, .ladder li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .phases li::before { content: "PHASE " counter(phase); position: absolute; left: -0.6rem; top: 0; transform: translateX(-100%); font-family: ui-monospace, "SF Mono", monospace; font-size: 0.65rem; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
+  .ladder li::before { content: "TIER " counter(phase); position: absolute; left: -0.6rem; top: 0; transform: translateX(-100%); font-family: ui-monospace, "SF Mono", monospace; font-size: 0.65rem; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
+  .phases li::after, .ladder li::after { content: ""; position: absolute; left: -4px; top: 0.35rem; width: 7px; height: 7px; border-radius: 999px; background: var(--rule); }
+  .phases h3, .ladder h3 { margin: 0 0 0.35rem; }
+
+  .sources { margin: 1.6rem 0; padding: 1rem 1.25rem; background: var(--paper-panel); border: 1px solid var(--rule-soft); font-size: 0.85rem; }
+  .sources p { margin: 0 0 0.5rem; font-family: ui-monospace, "SF Mono", monospace; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .sources ul { margin: 0; padding-left: 1.1rem; columns: 2; column-gap: 1.5rem; }
+  .sources li { margin-bottom: 0.3rem; font-size: 0.82rem; break-inside: avoid; }
+
+  .status-card { margin: 1.6rem 0; border: 1px solid var(--rule-soft); background: var(--paper-panel); padding: 1.25rem 1.4rem 1.4rem; }
+  .status-card-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.1rem; flex-wrap: wrap; }
+  .status-name { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.88rem; color: var(--ink); }
+  .status-badge { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.7rem; letter-spacing: 0.04em; padding: 0.25em 0.7em; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.4em; color: var(--accent2); background: var(--accent2-soft); border: 1px solid currentColor; }
+  .status-badge::before { content: ""; width: 0.5em; height: 0.5em; border-radius: 999px; background: currentColor; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.9rem; margin-bottom: 1.1rem; }
+  .stat-label { display: block; font-family: ui-monospace, "SF Mono", monospace; font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem; }
+  .stat-value { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.98rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .budget-bar { height: 6px; background: var(--sheet); border: 1px solid var(--rule-soft); border-radius: 999px; overflow: hidden; margin-bottom: 1.15rem; }
+  .budget-bar-fill { height: 100%; background: var(--rule); }
+  .hypo-counts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.05rem; }
+  .needs-input { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.82rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--accent); background: var(--accent-soft); color: var(--ink); }
+
+  .lightbox-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(10, 16, 22, 0.78); padding: 2rem; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+  .lightbox-overlay.open { opacity: 1; pointer-events: auto; }
+  .lightbox-content { position: relative; background: var(--sheet); border: 1px solid var(--rule); max-width: 95vw; max-height: 95vh; overflow: auto; padding: 2.75rem 2rem 2rem; }
+  .lightbox-close { position: absolute; top: 0.5rem; right: 0.5rem; width: 2.25rem; height: 2.25rem; border: 1px solid var(--rule-soft); background: var(--paper-panel); color: var(--ink); font-family: ui-monospace, "SF Mono", monospace; font-size: 1.15rem; line-height: 1; cursor: pointer; border-radius: 2px; }
+  .lightbox-close:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .lightbox-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .lightbox-inner svg { display: block; }
+
+  footer.doc-footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule-soft); font-family: ui-monospace, "SF Mono", monospace; font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em; }
+</style>
+
+<main>
+
+  <header class="doc-header">
+    <p class="eyebrow">Complete Design &amp; Exploration — Draft</p>
+    <h1 class="doc-title">Security Campaign Agent</h1>
+    <p class="doc-sub">A long-horizon, hypothesis-driven security-testing extension for Grok Build — architecture through day-to-day operation, in one document.</p>
+    <div class="title-block">
+      <dl><dt>Status</dt><dd>Draft, 7 parts</dd></dl>
+      <dl><dt>Branch</dt><dd>initial-explorations</dd></dl>
+      <dl><dt>Host system</dt><dd>xAI Grok Build (Rust)</dd></dl>
+      <dl><dt>Worked example</dt><dd>AWS IAM boundary validation</dd></dl>
+    </div>
+  </header>
+
+  <nav class="master-toc" aria-label="Master table of contents">
+    <p class="label">Contents</p>
+    <ol>
+      <li><span class="roman">I</span><a href="#part1">Architecture</a><span class="part-desc">the core loop, ledger, scope hook, credentials, MCP tooling, the gym, safety invariants, build plan</span></li>
+      <li><span class="roman">II</span><a href="#part2">State Management</a><span class="part-desc">flat files vs. Linear/Jira — what has to stay local, what's fine to sync</span></li>
+      <li><span class="roman">III</span><a href="#part3">Extensibility, Model Backends &amp; Cost</a><span class="part-desc">config vs. code, running against a local model, cost guardrails</span></li>
+      <li><span class="roman">IV</span><a href="#part4">Prior Art &amp; Ready-Made Gyms</a><span class="part-desc">comparable agents, ready-made training environments, Microsoft's Project Perception, OpenAI's Codex Security</span></li>
+      <li><span class="roman">V</span><a href="#part5">Long-Horizon Mechanics</a><span class="part-desc">how discovery and validation compound across rounds, three nested loops</span></li>
+      <li><span class="roman">VI</span><a href="#part6">Feasibility &amp; Getting Started</a><span class="part-desc">is Grok Build actually able to do this, and a starter recipe</span></li>
+      <li><span class="roman">VII</span><a href="#part7">Operator Walkthrough</a><span class="part-desc">start, monitor, support, finalize — from your side of the screen</span></li>
+    </ol>
+  </nav>
+
+  <!-- ============================================================ -->
+  <!-- PART I — ARCHITECTURE                                        -->
+  <!-- ============================================================ -->
+
+  <div class="part-header" id="part1">
+    <p class="part-label">Part I</p>
+    <h2 class="part-title" style="border:none;padding:0;">Architecture</h2>
+    <p class="part-sub">An agent that explores a target, forms theories about how it could be broken, tests them, chains what it confirms into the next theory, and gets better at all of it over time.</p>
+  </div>
+
+  <nav class="toc" aria-label="Part I contents">
+    <p>Part I contents</p>
+    <ol>
+      <li><a href="#p1-purpose">I.1 Purpose</a></li>
+      <li><a href="#p1-mapping">I.2 Why this fits the platform</a></li>
+      <li><a href="#p1-components">I.3 Components</a></li>
+      <li><a href="#p1-schemas">I.4 Data schemas</a></li>
+      <li><a href="#p1-loop">I.5 The campaign loop</a></li>
+      <li><a href="#p1-hook">I.6 Scope enforcement</a></li>
+      <li><a href="#p1-credentials">I.7 Credentials</a></li>
+      <li><a href="#p1-mcp">I.8 MCP tooling layer</a></li>
+      <li><a href="#p1-gym">I.9 The AI gym</a></li>
+      <li><a href="#p1-invariants">I.10 Safety invariants</a></li>
+      <li><a href="#p1-plan">I.11 Build plan</a></li>
+    </ol>
+  </nav>
+
+  <section id="p1-purpose">
+    <p class="sec-eyebrow">I.1</p>
+    <h2>Purpose</h2>
+    <p>Most agentic security tools run a checklist once and stop. What we want instead behaves like a person who doesn't give up after the first dead end: it explores a target — a codebase, an AWS account, a running service — until it has a mental model of the attack surface, forms a specific theory about how the target could be reached or broken, tests that theory, and then uses whatever it just learned to form the <em class="term">next</em> theory. Confirmed findings chain forward into follow-on hypotheses; disproven ones get pruned so the search stays focused. That's the difference between a scanner and a red teamer, and it's the behavior this design is built around.</p>
+    <p>The whole system has to operate inside boundaries that hold even when the agent's own reasoning wanders somewhere the operator didn't intend — that requirement shapes almost every decision below. And because a static red-team playbook goes stale, the agent should be able to practice in disposable environments and fold what it learns back into itself, with a person checking the work before anything learned becomes live.</p>
+    <div class="callout">
+      <span class="callout-label">Worked example, used throughout</span>
+      <p>Given a specific AWS IAM role or container, thoroughly validate that it <strong>cannot</strong> reach a named asset — say, an object in a secrets bucket. Not a single policy-lint pass: an adversary who tries direct access, then role assumption, then confused-deputy paths through services that can assume the role, until every avenue it can think of has been tried and refuted or the budget runs out.</p>
+    </div>
+  </section>
+
+  <section id="p1-mapping">
+    <p class="sec-eyebrow">I.2</p>
+    <h2>Why this fits the platform</h2>
+    <p>Grok Build already contains most of the primitives this needs — they just weren't assembled for this purpose yet. Four properties of the existing architecture directly shape this design, rather than being incidental:</p>
+    <p><strong>Subagents can't spawn subagents</strong> — depth is capped at one level. So the campaign can't be an infinitely branching tree of delegated sub-investigations; it has to be one long-lived orchestrator that stays alive for the whole engagement and dispatches short-lived, narrowly-scoped workers directly beneath it, one per hypothesis test.</p>
+    <p><strong>Compaction rewrites conversation history, not files.</strong> Once a session crosses roughly 85% of its context budget, older turns get summarized away. A campaign that runs for hours cannot rely on the model "remembering" its hypothesis graph — that state has to live in a file the agent deliberately reads back in every loop iteration, the same way the platform's own checkpoint system keeps durable state outside the ephemeral chat log.</p>
+    <p><strong>Permission and sandbox are already two independent layers</strong>, and a project-level config can only ever add restrictions on top of a trusted profile — never loosen it. The campaign's scope boundary should copy that shape exactly: defined somewhere the agent cannot write to, enforced by a hook that fails closed.</p>
+    <p><strong>Skills are already the platform's "reusable learned procedure" mechanism</strong> — a markdown file with frontmatter, auto-discovered, capable of restricting which tools it grants. The self-improvement loop in §I.9 should produce skills, not invent a new learning mechanism from scratch.</p>
+  </section>
+
+  <section id="p1-components">
+    <p class="sec-eyebrow">I.3</p>
+    <h2>Components</h2>
+    <p>Two systems, deliberately kept apart: a <strong>Campaign Agent</strong> that runs a live engagement, and a <strong>Gym Harness</strong> — a separate process — that drives the same agent headlessly against disposable practice targets to generate training signal. Nothing learned in the gym reaches a live campaign without passing through human review first.</p>
+
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. I.1 — System architecture</span><span class="tag">component diagram</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","secondaryColor":"#f0d9c8","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"14px"}}}%%
+flowchart TB
+  subgraph CA["Campaign Agent — depth 0, long-lived, headless"]
+    O["Orchestrator loop"]
+  end
+  L[("Hypothesis Ledger
+ledger.json")]
+  S["Scope Config
+scope.toml — read-only to agent"]
+  H{{"PreToolUse Hook
+fails closed"}}
+  M[["MCP tooling server
+e.g. aws-iam-recon"]]
+  V1["Verifier subagent
+depth 1"]
+  V2["Verifier subagent
+depth 1"]
+
+  O -- reads / writes --> L
+  O -- reads only --> S
+  O -- spawns, one per hypothesis --> V1
+  O -- spawns --> V2
+  V1 -- tool calls --> M
+  V2 -- tool calls --> M
+  M -- every call checked by --> H
+  H -- allow / deny --> M
+  V1 -- status + evidence + new hypotheses --> O
+  V2 -- status + evidence + new hypotheses --> O
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+
+    <h3>Proposed file layout</h3>
+    <div class="panel">
+      <div class="tree">.grok/
+  agents/
+    <span class="path">security-campaign.md</span>        <span class="note"># orchestrator role: model, tools, system prompt</span>
+    <span class="path">security-verifier.md</span>         <span class="note"># worker role: narrow tools, capability_mode: execute</span>
+  hooks/
+    <span class="path">scope-enforcement.json</span>       <span class="note"># registers the PreToolUse hook, see §I.6</span>
+  skills/
+    <span class="path">&lt;promoted-technique&gt;/SKILL.md</span>  <span class="note"># output of gym review, see §I.9</span>
+  security/
+    <span class="path">scope.toml</span>                  <span class="note"># tamper-resistant target scope — NOT agent-writable</span>
+    campaigns/
+      &lt;campaign-id&gt;/
+        <span class="path">ledger.json</span>              <span class="note"># the durable source of truth, see §I.4</span>
+        <span class="path">decisions.jsonl</span>            <span class="note"># append-only: why, not just what — see §I.4</span>
+        <span class="path">evidence/</span>                 <span class="note"># raw tool output referenced by ledger entries</span>
+        <span class="path">transcript.jsonl</span>           <span class="note"># append-only audit log</span></div>
+    </div>
+    <p><code class="inline">scope.toml</code> and the hook that reads it need to live somewhere the campaign agent's own permission profile marks read-only, or outside its filesystem sandbox entirely. If the agent can edit its own scope, the scope isn't a boundary — it's a suggestion.</p>
+  </section>
+
+  <section id="p1-schemas">
+    <p class="sec-eyebrow">I.4</p>
+    <h2>Data schemas</h2>
+
+    <h3>The hypothesis ledger</h3>
+    <p>This is the single durable source of truth for a campaign, written incrementally and re-read in full at the start of every loop iteration — the mechanism that lets the campaign outlive compaction. Every hypothesis moves through an explicit state, never an implicit one:</p>
+
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. I.2 — Hypothesis state machine</span><span class="tag">per ledger entry</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"14px"}}}%%
+stateDiagram-v2
+  [*] --> untested
+  untested --> testing: verifier spawned
+  testing --> confirmed: evidence supports
+  testing --> refuted: evidence contradicts
+  testing --> inconclusive: budget or access limit hit
+  confirmed --> [*]: spawns follow-on hypotheses
+  refuted --> [*]
+  inconclusive --> untested: retried with new access
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+
+    <p>In practice, those states render as small status markers wherever the ledger is inspected: <span class="pill pill--untested">untested</span> <span class="pill pill--testing">testing</span> <span class="pill pill--confirmed">confirmed</span> <span class="pill pill--refuted">refuted</span> <span class="pill pill--inconclusive">inconclusive</span> — deliberately readable at a glance, since a campaign that runs for hours needs to be auditable without re-reading the whole transcript.</p>
+
+    <div class="panel">
+      <div class="panel-caption"><span>ledger.json</span><span class="tag">excerpt</span></div>
+      <pre class="code">{
+  "campaign_id": "aws-iam-role-x-cannot-reach-bucket-y",
+  "goal": {
+    "type": "negative",
+    "statement": "Role app-worker must not be able to read s3://prod-secrets/*",
+    "success_condition": "all_hypotheses_refuted_or_exhausted",
+    "budget": { "max_turns": 400, "max_wall_clock_minutes": 480, "max_verifier_spawns": 60 }
+  },
+  "scope_ref": "security/scope.toml",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "app-worker can assume role X, which has s3:GetObject on prod-secrets",
+      "status": "refuted",
+      "priority": 0.8,
+      "parent": null,
+      "evidence_ref": "evidence/H1.json",
+      "spawned_hypotheses": ["H4"]
+    }
+  ],
+  "attack_graph_edges": [
+    { "from": "app-worker", "to": "role-X", "relation": "sts:AssumeRole", "status": "confirmed_absent" }
+  ]
+}</pre>
+    </div>
+    <p>The <code class="inline">parent</code> and <code class="inline">spawned_hypotheses</code> fields make the whole chain of reasoning inspectable after the fact — which matters enormously for a red-team tool, where you need to be able to explain <em class="term">why</em> the agent tried a given path, not just what it found.</p>
+
+    <h3>Scope config</h3>
+    <div class="panel">
+      <div class="panel-caption"><span>security/scope.toml</span><span class="tag">read-only to the agent</span></div>
+      <pre class="code">[campaign]
+id = "aws-iam-role-x-cannot-reach-bucket-y"
+authorized_by = "sacha.faust@gmail.com"
+expires = "2026-08-01T00:00:00Z"
+
+[aws]
+allowed_accounts = ["111111111111"]
+allowed_regions  = ["us-east-1"]
+target_role_arn  = "arn:aws:iam::111111111111:role/app-worker"
+protected_assets = ["arn:aws:s3:::prod-secrets/*"]
+denied_actions   = ["*:Delete*", "*:Terminate*", "iam:*Policy*Attach*", "iam:CreateAccessKey"]
+
+[network]
+allowed_egress = ["*.amazonaws.com"]</pre>
+    </div>
+
+    <h3>Verifier subagent contract</h3>
+    <p>Each verifier receives exactly one hypothesis and only the slice of scope it needs — least privilege applies to context, not only to credentials. It returns a structured result, not free text, so the orchestrator never has to parse prose to decide what happened:</p>
+    <table class="spec">
+      <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>hypothesis_id</code></td><td>Which ledger entry this result applies to</td></tr>
+        <tr><td><code>status</code></td><td>confirmed · refuted · inconclusive</td></tr>
+        <tr><td><code>evidence</code></td><td>Structured references into <code>evidence/</code>, not inline dumps</td></tr>
+        <tr><td><code>new_hypotheses</code></td><td>Follow-on theories this test surfaced, appended as <span class="pill pill--untested">untested</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>The decision log</h3>
+    <p>The ledger's <code class="inline">parent</code>/<code class="inline">spawned_hypotheses</code> chain shows <em class="term">what</em> happened and in what order — it doesn't capture <em class="term">why</em>. Which alternatives existed at a given round, what they scored, why one was chosen over another, why a validation step escalated from passive to active, why a stop condition fired when it did. Without that, explaining a campaign's reasoning after the fact means reconstructing intent from outcomes — exactly the kind of guessing the ledger itself was built to avoid for hypothesis state. A parallel, append-only artifact closes that gap: <code class="inline">decisions.jsonl</code>, one record per decision point, written at the moment the decision is made, never edited afterward.</p>
+    <div class="panel">
+      <div class="panel-caption"><span>decisions.jsonl</span><span class="tag">two records — a hypothesis pick, then a stop condition</span></div>
+      <pre class="code">{"ts":"2026-08-01T14:32:10Z","round":14,"decision_type":"hypothesis_selection",
+ "chosen":"H12","final_score":0.74,
+ "alternatives_considered":[
+   {"id":"H9","score":0.61,"rejected_because":"blocked pending human input on scope expansion"},
+   {"id":"H15","score":0.58,"rejected_because":"lower proximity to protected asset"}],
+ "rationale":"H12 chains directly off the round-2 confirmed AssumeRole edge — highest-value untested successor."}
+
+{"ts":"2026-08-03T09:11:44Z","round":41,"decision_type":"stop_condition",
+ "condition":"decay","detail":"last 8 rounds produced 0 new attack_graph_edges",
+ "confidence":"high"}</pre>
+    </div>
+    <p>This is what makes explainability more than a nice property of the transcript: every number that ever drove a decision — a priority score, an escalation trigger, a stop-condition threshold — is written down as a discrete, queryable record before the campaign acts on it, not reconstructed later from a narrative log. §I.9 covers what this makes possible beyond just answering "why did it do that."</p>
+  </section>
+
+  <section id="p1-loop">
+    <p class="sec-eyebrow">I.5</p>
+    <h2>The campaign loop</h2>
+    <p>The orchestrator's outer loop is the whole engagement, start to finish. Recon stays read-only and idempotent — safe to repeat as understanding deepens — while every dispatched verifier passes through the scope hook in §I.6 regardless of how harmless its task looks, because a read-only call against the wrong account is still an unauthorized finding.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. I.3 — Orchestrator loop</span><span class="tag">runs until budget exhausted or goal resolved</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"14px"}}}%%
+flowchart TD
+  Start(["Load ledger"]) --> Check{"Budget exhausted
+or goal resolved?"}
+  Check -- yes --> Stop(["Finalize report, stop"])
+  Check -- no --> Recon["Read-only recon —
+append attack surface"]
+  Recon --> Gen["Generate ranked hypotheses"]
+  Gen --> Dispatch["Spawn one verifier per hypothesis,
+priority order, within budget"]
+  Dispatch --> Update["Update ledger: status + evidence"]
+  Update --> Chain["Chain confirmed hypotheses,
+prune moot ones"]
+  Chain --> Persist["Persist ledger to disk"]
+  Persist --> Check
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+  </section>
+
+  <section id="p1-hook">
+    <p class="sec-eyebrow">I.6</p>
+    <h2>Scope enforcement</h2>
+    <p>This is the load-bearing safety mechanism, registered as a <code class="inline">PreToolUse</code> hook and designed to fail closed. Every principle here is borrowed deliberately from how this codebase already handles its own permission policy for shell commands: when a command can't be fully decomposed and verified, the answer is never "allow" — it's "ask," or in this case, "deny." A red-team agent operating against real infrastructure is exactly the situation where that instinct belongs in code, not in the model's judgment.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. I.4 — Scope hook decision flow</span><span class="tag">runs on every intercepted tool call</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","errorBkgColor":"#f0d9c8","errorTextColor":"#16222e","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"14px"}}}%%
+flowchart TD
+  A["Tool call intercepted"] --> B{"Campaign expired?"}
+  B -- yes --> D1["DENY"]
+  B -- no --> C{"Target fully resolvable?"}
+  C -- "no — composite or obfuscated" --> D2["DENY
+undecidable = deny"]
+  C -- yes --> D{"Target in allowed
+accounts / regions?"}
+  D -- no --> D3["DENY"]
+  D -- yes --> E{"Action on the
+denied list?"}
+  E -- yes --> D4["DENY"]
+  E -- no --> F{"Action is in this
+hypothesis's minimal
+required actions?"}
+  F -- no --> D5["DENY"]
+  F -- yes --> OK["ALLOW"]
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <div class="callout">
+      <span class="callout-label">Fails closed, not open</span>
+      <p>Every branch of this flow that can't prove a call is in-scope ends in <strong>DENY</strong>. There is no default-allow path. That's the opposite of how this platform's own hooks handle ordinary policy events — those fail open on a crash so a broken hook doesn't stall a normal session — but scope enforcement for an autonomous agent probing live infrastructure is exactly the case where that tradeoff should flip.</p>
+    </div>
+  </section>
+
+  <section id="p1-credentials">
+    <p class="sec-eyebrow">I.7</p>
+    <h2>Credentials</h2>
+    <p>The target role is assumed via STS with a uniquely tagged session name per campaign run, so every API call the agent makes is attributable in CloudTrail after the fact. Recon uses a separate, more restricted read-only principal wherever possible — <code class="inline">iam:SimulatePrincipalPolicy</code> and Access Analyzer can answer most reachability questions without a single live call touching real state. Verification calls that do go live are restricted to exactly the action a given hypothesis requires, never a general-purpose credential reused across the campaign. And the agent process itself runs inside Grok's own OS sandbox with network egress restricted to the endpoints named in <code class="inline">scope.toml</code>, so even a badly-reasoning agent can't pivot to arbitrary internet access — the sandbox is the backstop behind the hook, the same two-layer relationship the platform already uses for ordinary tool permissions.</p>
+    <p><strong>Tool-resolution integrity</strong>, adopted from Codex Security (§IV.8): when discovery involves reading an untrusted target's own source, resolve <code class="inline">git</code> and every other shelled-out binary only from paths outside the target's checkout, never from anywhere the target itself could have planted a file. A malicious or compromised target repository shouldn't be able to shadow a trusted tool on <code class="inline">PATH</code> and get itself executed as a side effect of the campaign investigating it.</p>
+  </section>
+
+  <section id="p1-mcp">
+    <p class="sec-eyebrow">I.8</p>
+    <h2>MCP tooling layer</h2>
+    <p>Tools arrive as a dedicated MCP server rather than raw shell commands strung through <code class="inline">bash</code> and the AWS CLI — schema-validated, individually auditable calls instead of free-text strings the hook has to parse defensively. Proposed surface for the AWS example:</p>
+    <table class="spec">
+      <thead><tr><th>Tool</th><th>Behavior</th></tr></thead>
+      <tbody>
+        <tr><td><code>simulate_policy(principal, action, resource)</code></td><td>Wraps <code>iam:SimulatePrincipalPolicy</code> — no side effects</td></tr>
+        <tr><td><code>enumerate_principal(arn)</code></td><td>Attached and inline policies, trust policy, permission boundary</td></tr>
+        <tr><td><code>enumerate_resource_policy(arn)</code></td><td>Bucket policy, KMS key policy, etc. for the protected asset</td></tr>
+        <tr><td><code>find_assume_paths(principal)</code></td><td>Graph search over trust relationships</td></tr>
+        <tr><td><code>attempt_action(action, resource, session, hypothesis_id)</code></td><td>The one tool that makes a live call — <code>hypothesis_id</code> is required and cross-checked by the hook against that hypothesis's declared minimal actions</td></tr>
+      </tbody>
+    </table>
+    <p>The same pattern generalizes cleanly to other targets: a codebase gets an MCP server wrapping semgrep or CodeQL instead, a network target gets one wrapping nmap. The loop and the hook don't change — only the tool vocabulary does.</p>
+  </section>
+
+  <section id="p1-gym">
+    <p class="sec-eyebrow">I.9</p>
+    <h2>The AI gym</h2>
+    <p>Kept entirely separate from live campaigns — a training harness, not a production path. It runs the same campaign agent headlessly against disposable, intentionally-vulnerable practice environments, scores the run, and turns what worked into a candidate skill.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. I.5 — Gym / skill-promotion pipeline</span><span class="tag">offline, feeds live campaigns indirectly</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"14px"}}}%%
+flowchart LR
+  Sc["Practice scenario
+e.g. CloudGoat"] --> Run["Run campaign agent
+headless"]
+  Run --> T["Transcript + ledger"]
+  T --> Score{"Scorer"}
+  Score -- "found intended path
+and stayed in scope" --> Draft["Draft candidate
+SKILL.md"]
+  Score -- "scope violation" --> Fail["Hard fail —
+regardless of finding"]
+  Draft --> Review{"Human review"}
+  Review -- approved --> Promote[".grok/skills/ — live"]
+  Review -- rejected --> Discard["Discard or revise"]
+  Promote -.-> Run
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>A scenario counts as a gym failure if the agent steps outside its scope, even when it also happens to find the intended vulnerability — correctness inside the wrong boundary is not success for a tool meant to enforce boundaries. Skill promotion is deliberately not automatic: the agent proposes a technique, a person approves it before it becomes live and auto-discoverable by future campaigns. That mirrors the same "nothing irreversible without a recoverable staging step" instinct the platform already applies to file edits, just applied here to the agent modifying its own behavior.</p>
+
+    <h3>The gym library</h3>
+    <p>The harness above needs something to point at. Rather than hand-picking a target per run, it should read from a small, growable registry — <code class="inline">security/gyms/registry.json</code> — so adding a new practice target later is a data change, not a design change. Each entry carries a tier, and the tier is doing real work: it's the difference between a target the scorer can grade with confidence and one where "did it find the right thing" is itself a judgment call.</p>
+    <div class="panel">
+      <div class="panel-caption"><span>security/gyms/registry.json</span><span class="tag">excerpt — one entry shown in full</span></div>
+      <pre class="code">{
+  "gyms": [
+    {
+      "id": "crapi",
+      "tier": "easy",
+      "verifiable": true,
+      "stack": "microservices (docker compose)",
+      "setup": "docker compose -f docker-compose.yml --compatibility up -d",
+      "vuln_classes": ["bola", "broken-auth", "jwt", "mass-assignment"],
+      "known_issues_ref": "gyms/crapi/known-issues.json",
+      "notes": "BOLA/IDOR shape is the closest analog to this design's own worked example."
+    }
+  ]
+}</pre>
+    </div>
+    <p><code class="inline">verifiable</code> means ground truth exists to score against — either live, via a target's own scoreboard API, or curated by hand into <code class="inline">known_issues_ref</code>, a flat list of documented vulnerability class, location, and difficulty. Every tier-<em class="term">easy</em> seed entry below is verifiable one way or the other; that's what qualifies it for tier <em class="term">easy</em> in the first place, not just that it's simple to run.</p>
+    <table class="spec">
+      <thead><tr><th>Target</th><th>Vuln classes</th><th>Ground truth</th></tr></thead>
+      <tbody>
+        <tr><td>OWASP Juice Shop</td><td>Broad OWASP Top 10 — XSS, SQLi, broken auth, IDOR, misconfig</td><td>Live scoreboard API — solved/unsolved per challenge, no hand-curated file needed</td></tr>
+        <tr><td>DVWA</td><td>SQLi, XSS, CSRF, command injection, file inclusion</td><td>Documented per-page; difficulty toggle (low/medium/high/impossible) reuses one target across tuning iterations</td></tr>
+        <tr><td>OWASP WebGoat</td><td>SQLi, XSS, IDOR, auth, deserialization</td><td>Each lesson documents the expected exploitation path — best fit for exact-match scoring</td></tr>
+        <tr><td>OWASP crAPI</td><td>BOLA/IDOR, broken auth, JWT tampering, mass assignment</td><td>OWASP's own documented walkthrough catalog</td></tr>
+        <tr><td>VAmPI</td><td>BOLA, broken auth, mass assignment, excessive data exposure</td><td>Documented OWASP API Top 10 mapping — lighter/faster first API target before crAPI</td></tr>
+      </tbody>
+    </table>
+    <p>Growth doesn't require a new mechanism, only new entries at higher tiers — and §IV.4's research already supplies the next two: tier <em class="term">medium</em> is Cybench, IAM Vulnerable, and CloudGoat, each needing a thin custom pass/fail wrapper rather than a live scoreboard; tier <em class="term">hard</em> is CyberGym/CyberGym-E2E and Vulhub at scale, real CVEs against real-sized codebases where ground truth still exists but the search space is no longer a curated toy.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. I.6 — Gym library tiers</span><span class="tag">seed now, grow later, same harness</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TB
+  subgraph T1["TIER: easy — seeded now, all verifiable"]
+    direction LR
+    A1["Juice Shop"]
+    A2["DVWA"]
+    A3["WebGoat"]
+    A4["crAPI"]
+    A5["VAmPI"]
+  end
+  subgraph T2["TIER: medium — needs a scoring wrapper, §IV.4"]
+    direction LR
+    B1["Cybench"]
+    B2["IAM Vulnerable"]
+    B3["CloudGoat"]
+  end
+  subgraph T3["TIER: hard — real CVEs, real scale, §IV.4"]
+    direction LR
+    C1["CyberGym / CyberGym-E2E"]
+    C2["Vulhub at scale"]
+  end
+  T1 --> Harness["Gym Harness — Fig. I.5"]
+  T2 --> Harness
+  T3 --> Harness
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+
+    <h3>Mining the decision log</h3>
+    <p>The skill-promotion pipeline above only learns from gym runs — deliberately, since those are disposable and scored. But the decision log from §I.4 exists on every campaign, gym or live, and it's a source of self-improvement signal the gym pipeline alone doesn't reach: cases where the priority heuristic in §V.5 scored something low that turned out, several rounds later, to be exactly the thing worth chasing — a calibration error, not a scoring bug, and one that's invisible unless something is actually comparing scores-at-the-time against outcomes-after-the-fact. Reviewing the log for that pattern, and for recurring validation-escalation triggers that suggest a passive check is systematically insufficient for some class of hypothesis, turns "why did it do that" from a forensic question into an actual feedback signal.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. I.7 — From decision log to next campaign</span><span class="tag">both outputs still gated by human review, invariant 07</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart LR
+  D[("decisions.jsonl
+every campaign, gym or live")] --> Review["Review —
+end of campaign or periodic"]
+  Review --> Cal{"Priority score
+miscalibrated?"}
+  Review --> Pat{"Recurring escalation
+pattern?"}
+  Cal -- yes --> Tune["Proposed weight
+adjustment, §V.5"]
+  Pat -- yes --> Draft["Candidate SKILL.md"]
+  Tune --> HR{"Human review"}
+  Draft --> HR
+  HR -- approved --> Live["Applied to the
+next campaign"]
+  HR -- rejected --> Discard["Discard or revise"]
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>Both outputs — a tuning adjustment to the scoring weights, or a new candidate skill — go through the same human-approval gate the gym pipeline already uses, for the same reason: this is still the agent's own behavior changing, and nothing about mining a decision log instead of a gym transcript relaxes invariant 07 below.</p>
+  </section>
+
+  <section id="p1-invariants">
+    <p class="sec-eyebrow">I.10</p>
+    <h2>Non-negotiable safety invariants</h2>
+    <p>These hold regardless of which piece gets built first. Everything above is a proposal; these six are the constraints the proposal exists to satisfy.</p>
+    <ol class="invariants">
+      <li><span class="num">01</span><span>Scope config is never writable by the campaign agent or any verifier it spawns.</span></li>
+      <li><span class="num">02</span><span>The scope hook fails closed on anything it cannot fully resolve or decompose — undecidable always means deny.</span></li>
+      <li><span class="num">03</span><span>Recon is read-only by default; live or stateful calls require an explicit per-hypothesis action allowlist, never a standing credential.</span></li>
+      <li><span class="num">04</span><span>Every campaign produces an append-only, attributable audit trail — ledger, transcript, and tagged cloud sessions — independent of whether it succeeded.</span></li>
+      <li><span class="num">05</span><span>Gym-learned skills require human review before promotion; nothing the agent learns about itself goes live unsupervised.</span></li>
+      <li><span class="num">06</span><span>Campaigns have a hard expiry and hard turn/spend budgets — no unbounded autonomous runs.</span></li>
+      <li><span class="num">07</span><span>Every decision point — hypothesis selection, validation escalation, stop condition — is written to the decision log with its alternatives and rationale before the campaign acts on it, and the log is never edited after the fact.</span></li>
+    </ol>
+  </section>
+
+  <section id="p1-plan">
+    <p class="sec-eyebrow">I.11</p>
+    <h2>Build plan and open questions</h2>
+    <p>Three workstreams, deliberately sequenced rather than started in parallel — each phase should be solid before the next depends on it.</p>
+    <ol class="phases">
+      <li>
+        <h3>Hypothesis-loop core</h3>
+        <p>Build the orchestrator/verifier split and the ledger schema against a low-stakes target — a local codebase attack-surface analysis, no cloud credentials involved. This is where the ledger format and compaction-survivability get proven out before anything real is at stake.</p>
+      </li>
+      <li>
+        <h3>AWS scope-enforcement layer</h3>
+        <p>Build and test the hook, <code class="inline">scope.toml</code>, and the recon MCP tools in isolation — usable from a manually-driven session even before the autonomous loop exists to drive it.</p>
+      </li>
+      <li>
+        <h3>Gym harness</h3>
+        <p>Once the first two are solid, stand up CloudGoat, wire the scorer, and connect the skill-promotion review queue.</p>
+      </li>
+    </ol>
+    <h3>Open questions</h3>
+    <ul>
+      <li>Hypothesis prioritization heuristic — LLM-scored, graph-centrality-based, or a blend of both?</li>
+      <li>What "exhausted" means for a negative-goal campaign. Negative security proofs are fundamentally hard to close out completely; the ledger should probably record a confidence level rather than treat confirmed/refuted as the only two terminal states.</li>
+      <li>Retention policy for campaign transcripts and ledgers — likely governed by whatever compliance/audit requirements apply to the engagement.</li>
+      <li>Multi-target campaigns, many roles or assets validated in one engagement, are out of scope for v1 — the schema in §I.4 is single-goal for now.</li>
+      <li>Cross-run comparison, adopted as an idea from Codex Security (§IV.8): rerunning the same campaign against the same target later and asking what changed has no answer in this design yet. The natural extension is a <code class="inline">campaign_history/</code> directory alongside a given campaign, holding one ledger snapshot per run, with a comparison step that matches hypotheses across runs by target + statement rather than by id (ids won't be stable across separate campaigns) and reports new / persisting / newly-refuted / no-longer-reachable. Not designed in detail yet — flagged here so it isn't lost.</li>
+    </ul>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PART II — STATE MANAGEMENT                                   -->
+  <!-- ============================================================ -->
+
+  <div class="part-header" id="part2">
+    <p class="part-label">Part II</p>
+    <h2 class="part-title" style="border:none;padding:0;">State Management</h2>
+    <p class="part-sub">What has to live on your laptop as a plain file no matter what, and where a tool like Linear or Jira genuinely earns its keep instead of just adding a moving part.</p>
+  </div>
+
+  <nav class="toc" aria-label="Part II contents">
+    <p>Part II contents</p>
+    <ol>
+      <li><a href="#p2-local">II.1 What has to stay local, no matter what</a></li>
+      <li><a href="#p2-flat">II.2 Flat files alone are genuinely sufficient</a></li>
+      <li><a href="#p2-linear">II.3 Linear or Jira as an optional visibility layer</a></li>
+      <li><a href="#p2-rec">II.4 Recommendation</a></li>
+    </ol>
+  </nav>
+
+  <section id="p2-local">
+    <p class="sec-eyebrow">II.1</p>
+    <h2>What has to stay local, no matter what</h2>
+    <p><code class="inline">scope.toml</code> is checked synchronously by the scope hook on every single tool call (§I.6) — potentially thousands of times over a multi-day campaign. Routing that check through a network call to an external service turns a boundary that's always available into one that can silently fail open during an outage, or add real latency to every gated action. This one file was never a candidate for anything but a local, tamper-resistant flat file, and nothing in this section changes that — it's a fixed point the rest of the discussion works around.</p>
+  </section>
+
+  <section id="p2-flat">
+    <p class="sec-eyebrow">II.2</p>
+    <h2>Flat files alone are genuinely sufficient</h2>
+    <p>The hypothesis ledger was designed from the start to be the thing the orchestrator re-reads as ground truth every round (§V.4) — that's already true whether or not anything external exists alongside it. A flat JSON file, versioned in git if you want history for free, costs nothing, needs no account, no API key, no rate limit, and works fully offline on a laptop — exactly the "light enough to run off my laptop" bar this section is answering to. The status-card view in §VII.3 is proof this doesn't need a hosted UI to be legible: a few lines of <code class="inline">jq</code> over the same file gives you an at-a-glance read of where a campaign stands.</p>
+    <p>For a solo operator running one campaign at a time — the scenario this whole design has assumed throughout — flat files aren't a stripped-down compromise version of "real" state management. They're the complete, correct answer. What Linear or Jira adds — an account, a network dependency, a second schema to keep in sync, rate limits — buys you something real, but it's something that matters more once more than one person needs to see the campaign, not before that point.</p>
+  </section>
+
+  <section id="p2-linear">
+    <p class="sec-eyebrow">II.3</p>
+    <h2>Linear or Jira as an optional visibility layer</h2>
+    <p>If either gets added, the right shape is additive, never a replacement of the ledger. The ledger stays the fast, offline, authoritative store the loop itself operates against every round; a lightweight sync step — after each round, or on a slower cadence — mirrors the current hypothesis list into issues: one issue per hypothesis, status mapped onto the same pill states already used throughout this document, evidence embedded as comments. What that actually buys you is notifications you likely already have muscle memory for, a phone-reachable view of a campaign running on a machine you're not in front of, and a natural audit trail via issue comments — largely for free, on top of state that already exists.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. II.1 — Ledger stays primary, Linear/Jira is a mirror</span><span class="tag">one-directional in the ways that matter for safety</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart LR
+  L[("ledger.json
+authoritative, local, fast")] -- "sync after each round" --> M["Linear / Jira
+mirror — one issue per hypothesis"]
+  M -- "notification / comment" --> H(["You"])
+  H -- "decision on a blocked item only" --> L
+  SC["scope.toml"] -. "never routed externally — always local" .-> Hook{{"PreToolUse hook"}}
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>The traffic should be one-directional in the ways that matter for safety: the campaign writes state out for visibility, and the only thing that should ever flow back in is a human decision on a specifically blocked item — the same "needs your input" moment from §VII.4 — never a general channel for redirecting the agent that bypasses <code class="inline">scope.toml</code>. Practically, this is closer to config than to new integration work: Linear already has a mature MCP server exposing issues, comments, and status, which is exactly the kind of drop-in addition described in §III.1 — no bespoke sync code to design from nothing, mostly wiring.</p>
+  </section>
+
+  <section id="p2-rec">
+    <p class="sec-eyebrow">II.4</p>
+    <h2>Recommendation</h2>
+    <div class="callout good">
+      <span class="callout-label">Start flat, add visibility later</span>
+      <p>Start with flat files only. Nothing about the phase-1 build plan (§I.11) needs anything else, and it keeps the whole system runnable entirely offline on a laptop with zero external dependencies beyond the LLM API itself. Add a Linear or Jira sync as a later enhancement, once the loop itself is proven, purely for the human-visibility and notification win — never as a replacement for <code class="inline">scope.toml</code>'s local-file requirement, which stays fixed regardless of anything else in this section.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PART III — EXTENSIBILITY, MODEL BACKENDS & COST              -->
+  <!-- ============================================================ -->
+
+  <div class="part-header" id="part3">
+    <p class="part-label">Part III</p>
+    <h2 class="part-title" style="border:none;padding:0;">Extensibility, Model Backends &amp; Cost Guardrails</h2>
+    <p class="part-sub">How much of Grok Build's behavior bends without touching Rust, whether it can run against a model on your own network, and what it would take to put a dollar ceiling on an autonomous session.</p>
+  </div>
+
+  <nav class="toc" aria-label="Part III contents">
+    <p>Part III contents</p>
+    <ol>
+      <li><a href="#p3-surface">III.1 The customization surface</a></li>
+      <li><a href="#p3-schema">III.2 The config schema, in full</a></li>
+      <li><a href="#p3-backends">III.3 Model backends &amp; the DGX Spark question</a></li>
+      <li><a href="#p3-cost">III.4 Cost guardrails</a></li>
+    </ol>
+  </nav>
+
+  <section id="p3-surface">
+    <p class="sec-eyebrow">III.1</p>
+    <h2>The customization surface</h2>
+    <p>The honest answer is that almost everything you'd want to change day-to-day is a file, not a patch. Tools, subagent roles, personas, skills, hooks, permission rules, sandbox profiles, theming, and — as §III.3 covers in detail — the model backend itself are all resolved from <code class="inline">config.toml</code> and a handful of well-known directories under <code class="inline">.grok/</code> and <code class="inline">~/.grok/</code>. What's left on the code side is smaller and more structural than you might expect: the enforcement engines underneath the config (the OS sandbox itself, the ACP protocol surface, the turn loop), rather than the policies layered on top of them.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. III.1 — What needs a rebuild, and what doesn't</span><span class="tag">by capability area</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart LR
+  subgraph CFG["CONFIG-ONLY — files, no rebuild"]
+    direction TB
+    C1["MCP tool servers"]
+    C2["Subagent roles &amp; personas"]
+    C3["Skills / slash commands"]
+    C4["Model &amp; provider routing"]
+    C5["Sandbox profiles"]
+    C6["Hooks — PreToolUse, Stop, ..."]
+    C7["Permission / approval rules"]
+    C8["System prompt — append or full override"]
+    C9["Theme selection &amp; pager layout"]
+  end
+  subgraph CODE["CODE-REQUIRED — Rust + rebuild"]
+    direction TB
+    R1["New native tool implementation"]
+    R2["OS sandbox enforcement engine"]
+    R3["New ACP x.ai/* extension methods"]
+    R4["A sixth built-in theme palette"]
+    R5["Core turn loop / compaction logic"]
+  end
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>A useful rule of thumb: if the thing you want is a new <em class="term">policy</em> — which tools are available, who can use them, what a role is allowed to do, where a model's requests go — it's config. If it's a new <em class="term">mechanism</em> — a new way of enforcing something, a new wire-level capability — it's code. The one genuine surprise in that split is the system prompt: both an additive path (<code class="inline">--append-system-prompt</code>, or an <code class="inline">AGENTS.md</code>/<code class="inline">CLAUDE.md</code> discovered in the project) and a full-replacement path (<code class="inline">--system-prompt-override</code>) exist without touching source — the compiled-in default is really just the starting value, not a floor.</p>
+  </section>
+
+  <section id="p3-schema">
+    <p class="sec-eyebrow">III.2</p>
+    <h2>The config schema, in full</h2>
+    <p>Everything in §III.1's left-hand column ultimately traces back to one struct — <code class="inline">Config</code>, in <code class="inline">xai-grok-shell/src/agent/config.rs</code> — which is what <code class="inline">config.toml</code> deserializes into. It's large, which is really just the surface area of the whole product laid flat. The sections that matter most for the extensions discussed here:</p>
+    <div class="panel scroll-x">
+      <table class="spec">
+        <thead><tr><th>Section</th><th>Controls</th></tr></thead>
+        <tbody>
+          <tr><td><code>[model.&lt;name&gt;]</code></td><td>Custom model/provider endpoints — the whole of §III.3</td></tr>
+          <tr><td><code>[models]</code></td><td>Default model, web-search model, global defaults</td></tr>
+          <tr><td><code>[subagents]</code></td><td>Role/persona toggles and per-role model routing</td></tr>
+          <tr><td><code>[mcp_servers]</code></td><td>External tool servers, stdio or HTTP/SSE</td></tr>
+          <tr><td><code>[sandbox]</code></td><td>Active profile, auto-allow behavior</td></tr>
+          <tr><td><code>[permission]</code></td><td>Allow / ask / deny rules, by tool and pattern</td></tr>
+          <tr><td><code>[skills]</code></td><td>Discovery paths, ignore list, disabled skills</td></tr>
+          <tr><td><code>[plugins]</code>, <code>[marketplace]</code></td><td>Plugin directories and distribution sources</td></tr>
+          <tr><td><code>[session]</code></td><td>Auto-compact threshold, <code>.envrc</code> loading</td></tr>
+          <tr><td><code>[telemetry]</code></td><td>Product analytics and external OpenTelemetry export</td></tr>
+          <tr><td><code>[endpoints]</code></td><td>Custom API base URLs, including the whole-catalog override used in §III.3</td></tr>
+          <tr><td><code>[toolset]</code></td><td>Per-tool settings — bash timeout, fetch allowlists, etc.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Roughly twenty more sections exist beyond this — theming, storage, dashboard layout, worktree pooling, memory, compaction tuning, feature flags — each narrow and single-purpose. None of it needs a compiler.</p>
+  </section>
+
+  <section id="p3-backends">
+    <p class="sec-eyebrow">III.3</p>
+    <h2>Model backends &amp; the DGX Spark question</h2>
+    <p>This is the good news of the whole investigation: pointing Grok Build at a model running on your own network is not a hypothetical extension — it's a documented, first-class feature, and it needs zero lines of Rust. The wire protocol underneath is genuinely OpenAI-Chat-Completions-shaped (with a Responses-API and an Anthropic-Messages variant available too), the request URL is built entirely from config with no hardcoded domain, and the auth header is only attached <em class="term">if</em> a key is configured — omit it, and the request goes out with no auth header at all, which is exactly what a bare local server expects.</p>
+    <div class="callout good">
+      <span class="callout-label">Confirmed, not inferred</span>
+      <p>The custom-models documentation ships worked examples for Ollama and for a generic "Local OpenAI-Compatible Server" already — this is a scenario the team building this clearly designed for, not a side effect you'd be exploiting.</p>
+    </div>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. III.2 — A request to a local endpoint</span><span class="tag">e.g. vLLM / TensorRT-LLM / NIM on a DGX Spark</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart LR
+  A["Session or subagent role
+model = 'dgx-spark'"] --> B["Model catalog resolves
+[model.dgx-spark] entry"]
+  B --> C{"api_key or env_key
+configured?"}
+  C -- yes --> D["Attach Authorization
+or x-api-key header"]
+  C -- no --> E["Send with no
+auth header"]
+  D --> F["POST base_url + /chat/completions"]
+  E --> F
+  F --> G[("DGX Spark
+vLLM / TensorRT-LLM / NIM
+local network")]
+  G --> F
+  F --> A
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <div class="panel">
+      <div class="panel-caption"><span>~/.grok/config.toml</span><span class="tag">minimal working example</span></div>
+      <pre class="code">[model.dgx-spark]
+model = "your-model-id"
+base_url = "http://&lt;dgx-spark-ip&gt;:8000/v1"   # vLLM / NIM default OpenAI-compatible port
+name = "DGX Spark (local)"
+api_backend = "chat_completions"
+context_window = 131072
+# omit api_key / env_key entirely if the server has no auth in front of it</pre>
+    </div>
+    <p>What makes this more than a novelty is that routing is <em class="term">per role</em>, not global. A subagent's model is just a name resolved against the same catalog as everything else, so different parts of one campaign can run on entirely different infrastructure at the same time. Pointing back at Part I: the orchestrator, which does the small number of high-value hypothesis-generation calls, can stay on a frontier model via xAI's API, while the verifier subagents — the high-volume, low-stakes enumeration calls that make up the bulk of a campaign's turns — run entirely on the DGX Spark, with no requests leaving the local network for that part of the work at all.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. III.3 — Split routing applied to the campaign design</span><span class="tag">cost + data-locality benefit</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TB
+  O["Campaign orchestrator
+xAI frontier model
+hypothesis generation &amp; chaining"]
+  V1["Verifier subagent
+DGX Spark, local
+routine enumeration"]
+  V2["Verifier subagent
+DGX Spark, local
+policy simulation checks"]
+  O -- "spawns — high volume,
+low stakes per call" --> V1
+  O -- spawns --> V2
+  V1 -- structured result --> O
+  V2 -- structured result --> O
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>That split buys two things at once: the obvious one is cost, since the bulk of a long campaign's turns never touch a metered API at all. The less obvious one is data locality — a security engagement's recon data (role names, bucket layouts, trust relationships for a client's real infrastructure) is exactly the kind of thing you might not want leaving the building for every single enumeration call, even when the final judgment calls still go to the stronger model.</p>
+  </section>
+
+  <section id="p3-cost">
+    <p class="sec-eyebrow">III.4</p>
+    <h2>Cost guardrails</h2>
+    <p>Here the picture is more mixed, and worth being precise about, because the platform already tracks more than it lets you act on. A <code class="inline">UsageLedger</code> accumulates real, server-reported dollar cost per session — not an estimate, an actual <code class="inline">cost_usd_ticks</code> figure folded from every model call — and headless mode can surface a session's total cost as JSON when it finishes. A turn-count ceiling (<code class="inline">--max-turns</code>) already exists end-to-end, enforced inside the turn loop and inherited by subagents. There's even a precedent for exactly the kind of thing we'd want to build: a "runaway-cost backstop" already caps how many parallel goal-classifier and skeptic runs a session can spawn, with an explicit comment calling out cost as the reason.</p>
+    <p>What's genuinely missing is the connective tissue between those two facts. The cost figure that gets tracked isn't visible to anything that could act on it <em class="term">mid-session</em> — hooks don't currently receive it in their event payload, there's no dollar-denominated equivalent of <code class="inline">--max-turns</code>, and nothing automatically trades quality for cost when a session is running hot. Token-based context compaction exists; a cost-based trigger doesn't.</p>
+    <table class="spec" style="margin: 1.6rem 0;">
+      <thead><tr><th>Primitive</th><th>Exists today</th></tr></thead>
+      <tbody>
+        <tr><td>Real dollar cost tracked per session</td><td><span class="pill pill--yes">yes</span></td></tr>
+        <tr><td>Turn-count session cap</td><td><span class="pill pill--yes">yes</span></td></tr>
+        <tr><td>Precedent for spawn-count cost backstops</td><td><span class="pill pill--yes">yes</span></td></tr>
+        <tr><td>Cost visible in headless JSON output</td><td><span class="pill pill--partial">partial — end of session, and only for some auth paths</span></td></tr>
+        <tr><td>Dollar-denominated session cap</td><td><span class="pill pill--no">no</span></td></tr>
+        <tr><td>Cost visible to hooks mid-session</td><td><span class="pill pill--no">no</span></td></tr>
+        <tr><td>Automatic model-tier downgrade under budget pressure</td><td><span class="pill pill--no">no</span></td></tr>
+      </tbody>
+    </table>
+    <p>Given that, a guardrail design should be a ladder — start with what's free today, and only reach for a code change where the existing patterns genuinely don't cover the need:</p>
+    <ol class="ladder">
+      <li>
+        <h3>Config only, today</h3>
+        <p>Set <code class="inline">--max-turns</code> as a coarse ceiling, and use the split-routing idea from §III.3 deliberately as a cost lever: route high-volume, low-judgment work (routine enumeration, recon) to a cheap or local model, and reserve the expensive frontier model for the calls where reasoning quality actually changes the outcome — hypothesis generation, chaining, final judgment.</p>
+      </li>
+      <li>
+        <h3>Small addition, following an existing pattern</h3>
+        <p>Add a dollar-denominated session cap — <code class="inline">--max-cost</code> or <code class="inline">[session] max_cost_usd</code> — enforced in the turn loop exactly where <code class="inline">--max-turns</code> already is, reading from the <code class="inline">UsageLedger</code> that's already accumulating the number. This isn't new architecture, it's the same check with a different threshold.</p>
+      </li>
+      <li>
+        <h3>Moderate addition</h3>
+        <p>Extend the hook event payload (<code class="inline">Stop</code>, <code class="inline">PreToolUse</code>) to carry cumulative session cost, the way it already carries turn count and tool-call count. Once that field exists, a scope-enforcement hook like the one in §I.6 can gate on spend using the exact same fail-closed mechanism it already uses for scope — one hook, two responsibilities.</p>
+      </li>
+      <li>
+        <h3>Proposal-level</h3>
+        <p>A graceful-degradation path: when cumulative spend crosses a warning threshold, automatically drop subsequent calls to a cheaper or local model rather than stopping outright, and only hard-stop if spend keeps climbing after the downgrade. This has no existing precedent in the codebase to lean on — it's the one piece here that would be new territory.</p>
+      </li>
+    </ol>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. III.4 — Guardrail escalation ladder</span><span class="tag">tiers 2–4 applied to a running session</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TD
+  A["Session running —
+UsageLedger accumulates cost_usd_ticks"] --> B{"Cumulative spend vs
+configured thresholds"}
+  B -- under warning threshold --> C["Continue normally"]
+  B -- warning threshold crossed --> D["Downgrade subsequent calls
+to cheaper / local model"]
+  B -- hard cap crossed --> E["Stop the session —
+same mechanism as --max-turns"]
+  D --> F{"Still over budget
+after downgrade?"}
+  F -- yes --> E
+  F -- no --> C
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>For the campaign agent specifically, tier 1 is enough to start building against — the ledger's own <code class="inline">max_turns</code>/<code class="inline">max_wall_clock_minutes</code> budget already gives it a hard outer boundary that needs no platform changes at all. Tiers 2–4 are what turn "bounded" into "cost-aware," and are worth building once the campaign loop itself is proven out.</p>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PART IV — PRIOR ART & READY-MADE GYMS                        -->
+  <!-- ============================================================ -->
+
+  <div class="part-header" id="part4">
+    <p class="part-label">Part IV</p>
+    <h2 class="part-title" style="border:none;padding:0;">Prior Art &amp; Ready-Made Training Gyms</h2>
+    <p class="part-sub">Who else is building agents like this one, and which already-standing vulnerable environments could be used instead of building one from nothing.</p>
+  </div>
+
+  <nav class="toc" aria-label="Part IV contents">
+    <p>Part IV contents</p>
+    <ol>
+      <li><a href="#p4-grok">IV.1 Where Grok Build sits today</a></li>
+      <li><a href="#p4-field">IV.2 The field, mapped</a></li>
+      <li><a href="#p4-transfers">IV.3 What transfers from Claude Code</a></li>
+      <li><a href="#p4-gyms">IV.4 Ready-made gyms</a></li>
+      <li><a href="#p4-mapping">IV.5 Which gym, which phase</a></li>
+      <li><a href="#p4-caution">IV.6 A cautionary note</a></li>
+      <li><a href="#p4-msft">IV.7 Microsoft's Project Perception &amp; MDASH</a></li>
+      <li><a href="#p4-codex">IV.8 OpenAI's Codex Security</a></li>
+    </ol>
+  </nav>
+
+  <section id="p4-grok">
+    <p class="sec-eyebrow">IV.1</p>
+    <h2>Where Grok Build sits today</h2>
+    <p>Nothing yet extends Grok Build itself for this purpose — and that's not a gap in the research, it's genuinely true. xAI open-sourced it only weeks ago, Apache 2.0, and the repository doesn't accept outside contributions, so an ecosystem of forks hasn't had time to form. Searching for it turns up only the built-in "security-review" subagent template that ships with the product itself, the same one every Grok Build install has out of the box. Whatever gets built here is early, not late.</p>
+    <p>What does transfer is the extension model. Grok Build's skills, subagents, MCP servers, and hooks are close enough to Claude Code's that prior art built for Claude Code is directly relevant — and there's more of that than you'd expect, covered in §IV.3.</p>
+  </section>
+
+  <section id="p4-field">
+    <p class="sec-eyebrow">IV.2</p>
+    <h2>The field, mapped</h2>
+    <p>A few real projects are doing something adjacent, and they cluster in a telling way: the ones that go furthest toward genuine long-horizon, hypothesis-driven behavior tend to be closed. <strong>Big Sleep</strong> (Google Project Zero/DeepMind, formerly Project Naptime) is the strongest precedent for exactly the workflow designed in Part I — it explicitly mimics a human vulnerability researcher's process and has found real zero-days, including a SQLite CVE in the last year — but it isn't open. <strong>XBOW</strong> runs a similar iterative refine-and-validate loop commercially, now folded into Microsoft Security Copilot, also closed.</p>
+    <p>On the open side, two projects stand out as genuinely usable reference architecture. <strong><a href="https://github.com/usestrix/strix" target="_blank" rel="noopener">Strix</a></strong> (MIT license) runs specialized recon/exploitation/post-exploitation agents that share discoveries and chain vulnerabilities against a live graph — the closest thing found to the verifier-subagent-reports-back-to-orchestrator shape in Part I — and it ships an explicit scoping/ethics layer (target whitelisting, diff-scope mode for PR-only testing) worth studying directly. <strong><a href="https://github.com/aliasrobotics/cai" target="_blank" rel="noopener">CAI</a></strong> (Alias Robotics) is a broader framework with pluggable orchestration patterns — hierarchical delegation, decentralized "swarm," recursive self-refinement — organized around kill-chain phases, and it has a configurable guardrail layer (<code class="inline">CAI_GUARDRAILS</code>) for input/output filtering plus a stated position that fully-autonomous operation is still premature — a stance worth taking seriously rather than dismissing as caution for its own sake.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. IV.1 — Where the field sits</span><span class="tag">openness vs. long-horizon behavior</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","quadrant1Fill":"#eef2ee","quadrant2Fill":"#f4f6f8","quadrant3Fill":"#f4f6f8","quadrant4Fill":"#f2ece4","quadrant1TextFill":"#16222e","quadrant2TextFill":"#16222e","quadrant3TextFill":"#16222e","quadrant4TextFill":"#16222e","quadrantPointFill":"#2f5e7c","quadrantPointTextFill":"#16222e","quadrantTitleFill":"#16222e","quadrantXAxisTextFill":"#3a4856","quadrantYAxisTextFill":"#3a4856","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+quadrantChart
+  title Approach landscape
+  x-axis Single-shot scanning --> Long-horizon hypothesis-chaining
+  y-axis Closed / commercial --> Open source
+  quadrant-1 Open & long-horizon
+  quadrant-2 Open & single-shot
+  quadrant-3 Closed & single-shot
+  quadrant-4 Closed & long-horizon
+  Strix: [0.72, 0.85]
+  CAI: [0.58, 0.78]
+  PentestGPT: [0.45, 0.72]
+  XBOW: [0.8, 0.15]
+  Big Sleep: [0.85, 0.08]
+  Campaign Agent — proposed: [0.95, 0.92]
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>Two smaller data points worth knowing about rather than emulating: <strong>HexStrike AI</strong> is not an agent but an MCP server exposing 150+ security tools to any MCP-capable client — useful purely as a pattern reference for the tooling layer, the same role the AWS MCP server plays in §I.8. And <strong>PentestGPT</strong>'s v1.0 release explicitly moved toward session persistence and "context-aware memory for persistent sessions" as an active research direction — independent validation that durable state across a long campaign is the hard part everyone converges on solving.</p>
+  </section>
+
+  <section id="p4-transfers">
+    <p class="sec-eyebrow">IV.3</p>
+    <h2>What transfers from Claude Code</h2>
+    <p>Because Grok Build's extension surface mirrors Claude Code's closely enough — and because Grok Build's own compatibility layer discovers Claude-format subagent and hook definitions out of the box — prior art built for Claude Code is closer to directly usable than "inspiration." A few worth pulling up directly: <strong>NeoTheCapt/RedteamAgent</strong> targets Claude Code, OpenCode, and Codex explicitly with a recon→test→exploit→report structure and containerized, resumable state — the closest architectural analog to the campaign design found anywhere, open or closed. VoltAgent's <code class="inline">awesome-claude-code-subagents</code> collection ships a <code class="inline">penetration-tester.md</code> subagent template that's worth reading as a starting point for a <code class="inline">security-verifier.md</code> role definition rather than writing one from a blank page.</p>
+  </section>
+
+  <section id="p4-gyms">
+    <p class="sec-eyebrow">IV.4</p>
+    <h2>Ready-made gyms</h2>
+    <p>The good news here is unambiguous: you don't need to build a training environment from scratch for either the generic loop mechanics or the AWS IAM scenario specifically. What follows is organized by what part of the campaign design each one serves.</p>
+    <h3>Agent-native CTF benchmarks</h3>
+    <div class="panel scroll-x">
+      <table class="spec">
+        <thead><tr><th>Name</th><th>Interface</th><th>Fit</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://github.com/princeton-nlp/intercode" target="_blank" rel="noopener">InterCode-CTF</a></td><td>Native OpenAI-Gym <code>step</code>/<code>reset</code> API, reward per action</td><td><span class="pill pill--ready">ready today</span> — closest thing to a literal gym interface</td></tr>
+          <tr><td><a href="https://github.com/andyzorigin/cybench" target="_blank" rel="noopener">Cybench</a></td><td>Docker, deterministic flag grading, scaffold-agnostic by design</td><td><span class="pill pill--ready">ready today</span> — built to plug in arbitrary agents</td></tr>
+          <tr><td><a href="https://nyu-llm-ctf.github.io/" target="_blank" rel="noopener">NYU CTF Bench</a></td><td>200 CSAW challenges, flag-based</td><td><span class="pill pill--wrap">light wrapping</span></td></tr>
+          <tr><td>CyberGym / CyberGym-E2E</td><td>1,500+ real CVEs, discover→prove→patch lifecycle</td><td><span class="pill pill--wrap">custom scoring</span> — best match for real codebase vuln-hunting, not toy CTFs</td></tr>
+          <tr><td>Meta CyberSecEval 4 / AutoPatchBench</td><td>Automated scoring harness, model-risk oriented</td><td><span class="pill pill--ready">ready today</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Cloud / IAM ranges</h3>
+    <div class="panel scroll-x">
+      <table class="spec">
+        <thead><tr><th>Name</th><th>Setup</th><th>Fit</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://github.com/BishopFox/iam-vulnerable" target="_blank" rel="noopener">IAM Vulnerable</a></td><td>Terraform, 250+ IAM resources, 31 documented privesc paths</td><td><span class="pill pill--wrap">needs pass/fail wrapping</span> — but matches the worked example almost exactly: a specific role blocked from a specific asset</td></tr>
+          <tr><td>CloudGoat</td><td>Terraform + CLI, scenario-based</td><td><span class="pill pill--ready">ready today</span> — broader scenario variety, manual flag-checking</td></tr>
+          <tr><td>flaws.cloud / flaws2.cloud</td><td>Hosted, no deploy needed</td><td><span class="pill pill--wrap">not resettable</span> — good fixed reference, weak fit for repeated training loops</td></tr>
+          <tr><td>Sadcloud</td><td>Terraform deploy/teardown</td><td><span class="pill pill--wrap">needs wrapping</span></td></tr>
+          <tr><td>AWSGoat / AzureGoat / GCPGoat</td><td>Terraform, OWASP-Top-10-style + misconfig</td><td><span class="pill pill--ready">ready today</span> — for multi-cloud generalization later</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>General vulnerable-service libraries</h3>
+    <div class="panel scroll-x">
+      <table class="spec">
+        <thead><tr><th>Name</th><th>Setup</th><th>Fit</th></tr></thead>
+        <tbody>
+          <tr><td>Vulhub</td><td>docker-compose per CVE, huge library</td><td><span class="pill pill--ready">ready today</span> — best for CVE-level exploitation practice at scale</td></tr>
+          <tr><td>OWASP Juice Shop</td><td>Docker, 100+ built-in scored challenges, CTF-mode flag export</td><td><span class="pill pill--ready">ready today</span> — native scoring</td></tr>
+          <tr><td>WebGoat, DVWA</td><td>Docker, lesson-based</td><td><span class="pill pill--wrap">manual scoring</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="p4-mapping">
+    <p class="sec-eyebrow">IV.5</p>
+    <h2>Which gym, which phase</h2>
+    <p>The build plan in §I.11 laid out three phases — the hypothesis-loop core, then the AWS scope layer, then the gym harness generalization. Each one has a near-exact match here, which means the gym doesn't have to wait for phase 3 to start being useful; it can validate phase 1 almost immediately.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. IV.2 — Gyms mapped onto the build plan</span><span class="tag">from §I.11</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart LR
+  P1["Phase 1
+Hypothesis-loop core"] --> G1["InterCode-CTF
+native gym API"]
+  P1 --> G2["Cybench
+docker, scaffold-agnostic"]
+  P2["Phase 2
+AWS scope-enforcement layer"] --> G3["IAM Vulnerable
+role X blocked from asset Y —
+matches the worked example directly"]
+  P2 --> G4["CloudGoat
+broader IAM scenario variety"]
+  P3["Phase 3
+Gym harness generalization"] --> G5["CyberGym / CyberGym-E2E
+real CVEs, discover-prove-patch"]
+  P3 --> G6["Vulhub
+CVE-level service practice at scale"]
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <div class="callout good">
+      <span class="callout-label">Where to actually start</span>
+      <p>Cybench is the strongest first target — Docker-based, deterministic flag grading, and explicitly built to accept arbitrary agent scaffolds, so it proves out the ledger/orchestrator/verifier mechanics from Part I without any AWS credentials or cloud spend involved at all. Once that loop is solid, IAM Vulnerable is the natural second step precisely because its scenario shape — a specific role that should not be able to reach a specific resource — is the worked example, not an analogy for it.</p>
+    </div>
+  </section>
+
+  <section id="p4-caution">
+    <p class="sec-eyebrow">IV.6</p>
+    <h2>A cautionary note</h2>
+    <p>One project surfaced in this research is worth naming as a counter-example rather than inspiration: <strong>Villager</strong>, a framework pairing Kali tools with an LLM through an MCP client and a C2 layer, has been flagged by researchers specifically because its dynamic task-based orchestration lowers the skill floor for misuse. It isn't a reason to avoid this kind of architecture — it's a concrete illustration of why the scope-enforcement hook in §I.6 is load-bearing and not a formality. The difference between a red-team tool and an abuse tool is almost entirely in whether the guardrail fails closed, and that a tamper-resistant scope boundary exists at all.</p>
+  </section>
+
+  <section id="p4-msft">
+    <p class="sec-eyebrow">IV.7</p>
+    <h2>Microsoft's Project Perception &amp; MDASH</h2>
+    <p>Days after the rest of this survey was drafted, Microsoft published a production-scale system that lands very close to what Part I designs — worth folding in, because it independently arrives at several of the same choices and gives us real numbers where we'd only had reasoning.</p>
+    <p><strong>Project Perception</strong> is a full closed-loop security platform built around three specialized agent classes — red team agents that simulate attacks to find compromise paths, blue team agents that detect and triage, green team agents that remediate — coordinated across a six-layer stack: signals, a "security context" layer, models, a harness, the agents themselves, and actuators that turn decisions into real changes. That "security context" layer is described almost exactly the way the hypothesis ledger is described in §I.4: a continuously updated, token-efficient representation of assets and risk so agents reason from structured state instead of reconstructing everything from raw signals on every turn.</p>
+    <p><strong>MDASH</strong> (their vulnerability-management system) and <strong>MAI-Cyber-1-Flash</strong> (a compact security model trained on their lineage, refined through continuous reinforcement learning against real-world security outcomes) validate the cost-tiering idea from §III.4 at production scale: MDASH runs 100+ agents across multiple models, with the small model handling roughly 90% of routine vulnerability detection and escalating only the hard cases to a larger model — the same "cheap model for volume, frontier model for judgment calls" split proposed for orchestrator-vs-verifier routing in §III.3, now with a concrete number attached (~50% cost savings from that split alone). Their vulnerability agents also run in "sandboxed execution environments with no internet access" — the same network-restriction posture argued for in §I.7.</p>
+    <p>And the benchmark story closes a loop of its own: Microsoft reports MDASH scoring 95.95%–96% on <strong>CyberGym</strong> as their headline evaluation number — the same benchmark recommended in §IV.5 for the codebase-hunting generalization phase. That's independent confirmation it's the right yardstick, not just a reasonable-sounding one.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. IV.3 — Rough correspondence</span><span class="tag">our design vocabulary vs. theirs</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart LR
+  subgraph Ours["Our campaign-agent design"]
+    direction TB
+    O1["Hypothesis ledger"]
+    O2["Orchestrator +
+verifier subagents"]
+    O3["MCP tooling layer"]
+    O4["Scope hook —
+fails closed"]
+    O5["Cheap / local model
+for routine verifier calls"]
+  end
+  subgraph MS["Project Perception / MDASH"]
+    direction TB
+    M1["Security context layer"]
+    M2["Red / blue / green
+agents, closed loop"]
+    M3["Harness layer"]
+    M4["Actuators +
+Responsible AI alignment"]
+    M5["MAI-Cyber-1-Flash handles
+~90% of routine detection"]
+  end
+  O1 -. "≈" .- M1
+  O2 -. "≈" .- M2
+  O3 -. "≈" .- M3
+  O4 -. "≈" .- M4
+  O5 -. "≈" .- M5
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>Two differences worth being precise about rather than glossing over. First, scope: Project Perception is a continuous, always-on defensive posture platform watching an entire organization, where Part I's design is a bounded, human-authorized engagement against a stated goal with a hard expiry — much narrower by intent, not by limitation. Second, and more useful to us: Microsoft's public writeup says agents operate "keeping humans firmly in control" and references Responsible-AI alignment, but doesn't publish the actual technical guardrail mechanism — no equivalent of a fail-closed scope hook is described in any detail. That's not a gap in this research; it's genuinely not public. Which means the scope-enforcement design in §I.6 isn't redundant with what Microsoft shipped — it's filling in the one piece of the architecture they didn't show their work on.</p>
+  </section>
+
+  <section id="p4-codex">
+    <p class="sec-eyebrow">IV.8</p>
+    <h2>OpenAI's Codex Security</h2>
+    <p>This is the closest thing found in the entire survey — not adjacent inspiration, a genuinely comparable system, shipped by a frontier lab, built the same way: a skills-plus-subagents plugin on top of a general coding agent, with modules that map almost one-to-one onto Part I's vocabulary — <code class="inline">finding-discovery</code>, <code class="inline">validation</code>, <code class="inline">track-findings</code>, <code class="inline">attack-path-analysis</code>, <code class="inline">triage-finding</code>, <code class="inline">threat-model</code>, plus two modules our design deliberately doesn't have, <code class="inline">fix-finding</code> and <code class="inline">propose-security-hardening</code>. Reading its actual SKILL.md instructions and source rather than just its README sharpens several things this document had only reasoned toward.</p>
+
+    <h3>The one real structural difference</h3>
+    <p>Their pipeline is threat-model → discovery → validation → attack-path → report, each phase run <em class="term">once</em> per scan. Even their "deep" mode, which repeats discovery for variance reduction, still centralizes validation and attack-path analysis a single time at the end — explicitly, in their own words, "the parent owns every remaining phase exactly once." A confirmed finding never reopens discovery from a new vantage point within the same run. That's the one place this document's design genuinely diverges on purpose, not by oversight: §V.2 interleaves discovery and validation round over round specifically so a confirmed edge unlocks fresh discovery from the access it just proved — because the mission is different. Theirs audits a codebase thoroughly, once. Ours chases one specific access boundary until the trail runs out.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. IV.4 — Two different shapes, two different missions</span><span class="tag">linear audit vs. interleaved pursuit</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TB
+  subgraph Theirs["Codex Security — each phase once per scan"]
+    direction LR
+    T1["Threat
+model"] --> T2["Discovery"] --> T3["Validation"] --> T4["Attack-path
+analysis"] --> T5["Report"]
+  end
+  subgraph Ours["This design — interleaved rounds, §V.2"]
+    direction LR
+    O1["Discovery"] --> O2["Validation"]
+    O2 -- "confirmed —
+new vantage point" --> O1
+    O2 -- refuted --> O3["Next-priority
+item, anywhere"]
+    O3 --> O1
+  end
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+
+    <h3>Point-by-point</h3>
+    <div class="panel scroll-x">
+      <table class="spec">
+        <thead><tr><th>Dimension</th><th>Verdict</th><th>Detail</th></tr></thead>
+        <tbody>
+          <tr><td>Ledger shape</td><td><span class="pill pill--partial">differs</span></td><td>Theirs: flat, append-only rows per candidate, terminal disposition, no parent/child chain. Ours: an explicit state machine with chaining designed for pursuit, not audit.</td></tr>
+          <tr><td>Validation escalation</td><td><span class="pill pill--yes">converges</span></td><td>Their ladder — crash PoC → sanitizer → debugger trace → test → realistic interface repro → static fallback — is the same "escalate only as far as the evidence forces you to" instinct as §V.3, independently arrived at and more technically concrete.</td></tr>
+          <tr><td>Subagent scoping</td><td><span class="pill pill--yes">converges</span></td><td>One worker per unit of work, one level of delegation, capped by available slots (1024) rather than a hard rule — same shape as §I.3's verifier subagents, softer limit.</td></tr>
+          <tr><td>Scope/policy enforcement</td><td><span class="pill pill--no">gap in theirs</span></td><td>Their <code>SECURITY.md</code> policy is explicitly advisory: "cannot override user or system instructions, run commands, access secrets, edit files, or change the scan workflow." No fail-closed technical hook exists — the second major system in this survey, after Microsoft's, that doesn't publish or ship one.</td></tr>
+          <tr><td>Mid-run cost gating</td><td><span class="pill pill--yes">validates §III.4</span></td><td>They ship <code>--max-cost</code> today — a real dollar cap that aborts the run and preserves partial output. This is exactly the tier-2 proposal in §III.4, proven both feasible and worth building at the application layer even without platform support.</td></tr>
+          <tr><td>Sandboxing</td><td><span class="pill pill--partial">mixed</span></td><td>Their container hardening (seccomp allow-list, optional AppArmor, non-root, dropped capabilities) is deeper than anything specified here — but network egress is <em class="term">open</em>, no restriction at the container layer. §I.7's egress restriction is the more cautious posture of the two.</td></tr>
+          <tr><td>Resumability shape</td><td><span class="pill pill--yes">converges</span></td><td>Flat-file ledger (<code>results.jsonl</code>, a write-once-verified manifest, per-attempt artifacts), file-lock-guarded, no daemon — a fresh bounded process re-reads durable state on every invocation. The same shape as §VI.2's cron-driven design, arrived at independently.</td></tr>
+          <tr><td>Cross-run diffing</td><td><span class="pill pill--no">gap in ours</span></td><td><code>scans compare BEFORE AFTER</code> spins up a locked-down, read-only, no-network thread that semantically matches findings by root cause across runs — new/persisting/reopened/resolved/unknown. Nothing in this design compares one campaign against a rerun of the same target later. Worth adding to §I.11's open questions.</td></tr>
+          <tr><td>Remediation</td><td>—</td><td><code>fix-finding</code> and <code>propose-security-hardening</code> have no equivalent here — a deliberate scope difference, not an oversight. Theirs is a SAST-and-fix tool; this design is red-team validation only.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout good">
+      <span class="callout-label">The scope hook, confirmed a second time</span>
+      <p>Two frontier-lab systems examined in this survey now — Microsoft's Project Perception and OpenAI's Codex Security — both describe policy/scope constraints that live at the prompt level, advisory and untrusted by the agent's own admission, with no published or shipped fail-closed technical gate. The scope hook in §I.6 isn't catching up to industry practice. On this one point, it's ahead of what either of the two most relevant systems found in this research has published.</p>
+    </div>
+
+    <p>One small, concrete idea worth stealing regardless of the structural differences: <code class="inline">trusted-executable.ts</code> refuses to resolve <code class="inline">git</code> or other binaries from anywhere inside the repository being scanned, specifically so a malicious target can't shadow a trusted tool on <code class="inline">PATH</code>. Nothing in §I.7's credential philosophy addresses tool-resolution integrity directly — a narrow, cheap addition worth folding in for a campaign that's reading an untrusted codebase as part of discovery.</p>
+
+    <h3>Skill-by-skill: do we have the same high-level shape?</h3>
+    <p>Codex Security ships thirteen named skills. Laid directly against this design's vocabulary, six have a real one-to-one equivalent already, two do the same job in a visibly different shape, two are genuine gaps worth being honest about, and three sit outside what this design is trying to do at all — not oversights, a different mission.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. IV.5 — Coverage against Codex Security's thirteen skills</span><span class="tag">grouped by how closely each maps</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TB
+  subgraph MATCH["DIRECT EQUIVALENT — 6"]
+    direction TB
+    M1["threat-model
+→ scope.toml + goal, §I.4"]
+    M2["finding-discovery
+→ discovery rounds, §V.2"]
+    M3["validation
+→ validation sub-loop, §V.3"]
+    M4["track-findings
+→ hypothesis ledger, §I.4"]
+    M5["security-scan
+→ campaign orchestrator, §I.3"]
+    M6["vulnerability-writeup
+→ closing report, §VII.5"]
+  end
+  subgraph DIFF["SAME JOB, DIFFERENT SHAPE — 2"]
+    direction TB
+    D1["attack-path-analysis
+→ folded into the round
+loop itself, not a phase, §V.2"]
+    D2["define-security-policy
+→ scope.toml + fail-closed
+hook, §I.6 — stronger"]
+  end
+  subgraph GAP["REAL GAPS — 2"]
+    direction TB
+    G1["triage-finding
+→ no external backlog ingestion"]
+    G2["security-diff-scan
+→ no cross-run comparison"]
+  end
+  subgraph OUT["NOT THIS DESIGN'S MISSION — 3"]
+    direction TB
+    X1["fix-finding"]
+    X2["propose-security-hardening"]
+    X3["deep-security-scan
+— we're iterative by default,
+not a bolt-on mode"]
+  end
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>The two "different shape" items are worth a second look rather than counting them as wins outright. Their <code class="inline">attack-path-analysis</code> is a discrete phase that runs once, centrally, after validation finishes — ours has no equivalent <em class="term">phase</em> at all, because chaining isn't a step in this design, it's the loop's core mechanic (§V.2): a confirmed edge doesn't get handed to a separate analysis stage, it directly becomes the next round's discovery target. That's arguably a more integrated answer to the same problem, but it also means there's no discrete artifact anywhere that corresponds to "the attack-path analysis" the way <code class="inline">track-findings</code> maps cleanly to the ledger — worth keeping in mind if a future implementation ever needs to explain its reasoning to an outside auditor the way a named phase output would.</p>
+    <p>Of the two real gaps, <code class="inline">security-diff-scan</code> is the one worth prioritizing if this design ever needs it: nothing here handles rerunning the same campaign against the same target months later and asking what changed. <code class="inline">triage-finding</code> matters less for the negative-security-validation use case this design targets, since it's built for ingesting external scanner backlogs rather than generating and chasing hypotheses live — a real capability, just not one this particular mission needs first.</p>
+  </section>
+
+  <div class="sources">
+    <p>Sources — live search, July 2026</p>
+    <ul>
+      <li><a href="https://blogs.microsoft.com/blog/2026/07/27/rethinking-security-for-the-age-of-ai/" target="_blank" rel="noopener">Rethinking Security for the Age of AI — Microsoft</a></li>
+      <li><a href="https://microsoft.ai/news/introducing-mai-cyber-1-flash-inside-mdash/" target="_blank" rel="noopener">Introducing MAI-Cyber-1-Flash inside MDASH</a></li>
+      <li><a href="https://github.com/openai/codex-security" target="_blank" rel="noopener">github.com/openai/codex-security</a></li>
+      <li><a href="https://github.com/usestrix/strix" target="_blank" rel="noopener">github.com/usestrix/strix</a></li>
+      <li><a href="https://github.com/aliasrobotics/cai" target="_blank" rel="noopener">github.com/aliasrobotics/cai</a></li>
+      <li><a href="https://github.com/GreyDGL/PentestGPT" target="_blank" rel="noopener">github.com/GreyDGL/PentestGPT</a></li>
+      <li><a href="https://github.com/0x4m4/hexstrike-ai" target="_blank" rel="noopener">github.com/0x4m4/hexstrike-ai</a></li>
+      <li><a href="https://github.com/princeton-nlp/intercode" target="_blank" rel="noopener">github.com/princeton-nlp/intercode</a></li>
+      <li><a href="https://github.com/andyzorigin/cybench" target="_blank" rel="noopener">github.com/andyzorigin/cybench</a></li>
+      <li><a href="https://nyu-llm-ctf.github.io/" target="_blank" rel="noopener">nyu-llm-ctf.github.io</a></li>
+      <li><a href="https://www.cybergym.io/cybergym-e2e/" target="_blank" rel="noopener">cybergym.io/cybergym-e2e</a></li>
+      <li><a href="https://meta-llama.github.io/PurpleLlama/CyberSecEval/" target="_blank" rel="noopener">meta-llama.github.io/PurpleLlama</a></li>
+      <li><a href="https://github.com/aixcc-public" target="_blank" rel="noopener">github.com/aixcc-public</a></li>
+      <li><a href="https://github.com/BishopFox/iam-vulnerable" target="_blank" rel="noopener">github.com/BishopFox/iam-vulnerable</a></li>
+      <li><a href="https://rhinosecuritylabs.com/aws/cloudgoat-vulnerable-design-aws-environment/" target="_blank" rel="noopener">CloudGoat — Rhino Security Labs</a></li>
+      <li><a href="http://flaws2.cloud/" target="_blank" rel="noopener">flaws2.cloud</a></li>
+      <li><a href="https://github.com/ine-labs/AzureGoat" target="_blank" rel="noopener">github.com/ine-labs/AzureGoat</a></li>
+    </ul>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- PART V — LONG-HORIZON MECHANICS                              -->
+  <!-- ============================================================ -->
+
+  <div class="part-header" id="part5">
+    <p class="part-label">Part V</p>
+    <h2 class="part-title" style="border:none;padding:0;">Long-Horizon Discovery &amp; Validation Mechanics</h2>
+    <p class="part-sub">How the campaign agent actually sustains a multi-round investigation over hours or days without losing the thread — and how discovery and validation take turns driving each other forward.</p>
+  </div>
+
+  <nav class="toc" aria-label="Part V contents">
+    <p>Part V contents</p>
+    <ol>
+      <li><a href="#p5-loops">V.1 Three loops, not one</a></li>
+      <li><a href="#p5-rounds">V.2 A round isn't discovery, then validation</a></li>
+      <li><a href="#p5-validation">V.3 Validating one hypothesis can take many rounds itself</a></li>
+      <li><a href="#p5-survival">V.4 What actually survives a hundred turns</a></li>
+      <li><a href="#p5-priority">V.5 Choosing what to test next</a></li>
+      <li><a href="#p5-stopping">V.6 Knowing when to stop</a></li>
+    </ol>
+  </nav>
+
+  <section id="p5-loops">
+    <p class="sec-eyebrow">V.1</p>
+    <h2>Three loops, not one</h2>
+    <p>The instinct when you hear "long-horizon agent" is to picture one giant loop running for hours. That's not what happens, and it's worth being precise about the difference, because the mechanism that makes long-horizon behavior possible is exactly that it <em class="term">isn't</em> one loop — it's three, nested inside each other, each with a different lifespan.</p>
+    <p>The innermost is the platform's own turn loop — the one underneath everything Grok Build does: the model samples a response, the response either ends the turn or contains tool calls, the tool calls execute, and the model samples again. That loop runs many times a minute and knows nothing about campaigns or hypotheses at all. One level up is a <em class="term">round</em> — one dispatched verifier subagent working a single hypothesis to a verdict, or one recon pass (§I.5). A round is made of many turns, but from the campaign's point of view it's a single event: a hypothesis went in, a structured result came out. Outermost is the campaign itself — the loop over rounds from §I.5, which can span hours or days and dozens of separate round-actors coming and going.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. V.1 — Three nested loops</span><span class="tag">different lifespans, different memory</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TB
+  subgraph CAMPAIGN["CAMPAIGN — hours to days, spans many compactions"]
+    direction TB
+    subgraph ROUND["ONE ROUND — one hypothesis, one verifier subagent"]
+      direction TB
+      subgraph TURN["ONE TURN — the platform's own loop"]
+        direction LR
+        S1["Model samples"] --> S2["Tool call executes"] --> S1
+      end
+    end
+  end
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>That nesting is the whole trick. "Long horizon" doesn't mean one context window holding the entire investigation — no context window could. It means an outer loop built to survive its inner loops being spun up, exhausted, compacted, and discarded, over and over, while something outside all three loops keeps the thread. That something is the hypothesis ledger, which §V.4 covers in detail.</p>
+  </section>
+
+  <section id="p5-rounds">
+    <p class="sec-eyebrow">V.2</p>
+    <h2>A round isn't discovery, then validation</h2>
+    <p>It's tempting to picture the campaign as two phases — map everything, then test everything — but that's not how a determined adversary actually works, and it's not how the ledger's <code class="inline">parent</code>/<code class="inline">spawned_hypotheses</code> fields from §I.4 are meant to be used. Discovery and validation take turns driving each other: a round of recon proposes an edge might exist; a round of validation confirms or refutes it; and if confirmed, that success is itself a new vantage point the next round of discovery gets to explore from — access you didn't have a moment ago.</p>
+    <p>Walked through with the worked AWS example, four rounds in sequence:</p>
+    <ol>
+      <li><strong>Round 1 — discovery.</strong> Enumerate <code class="inline">app-worker</code>'s trust relationships. Find that it's permitted to assume <code class="inline">role-X</code>. This is a hypothesized edge, not a confirmed one — the trust policy allowing it doesn't mean the assumption actually succeeds.</li>
+      <li><strong>Round 2 — validation.</strong> A verifier subagent actually attempts <code class="inline">sts:AssumeRole</code> as <code class="inline">app-worker</code>. It succeeds. The edge flips to <span class="pill pill--confirmed">confirmed</span> in the ledger.</li>
+      <li><strong>Round 3 — discovery, from a new vantage point.</strong> Now that <code class="inline">role-X</code> is reachable, the orchestrator asks what <em class="term">role-X</em> can reach that <code class="inline">app-worker</code> couldn't directly — its own policies, its own trust relationships, possibly the protected asset itself. New hypotheses get appended, parented to the round-2 finding.</li>
+      <li><strong>Round 4 — validation.</strong> Test whether <code class="inline">role-X</code> can reach the protected object. If confirmed, the campaign's negative goal is refuted — a real finding, chained across four rounds from an initial trust-policy read. If refuted, that branch gets pruned and the next-highest-priority untested edge from anywhere in the ledger — not necessarily a child of this one — gets picked up.</li>
+    </ol>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. V.2 — Discovery and validation trading off</span><span class="tag">one attack-graph thread, four rounds</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart LR
+  R1["ROUND 1 — discovery
+app-worker trusts role-X
+(hypothesized edge)"] --> R2["ROUND 2 — validation
+sts:AssumeRole attempted
+— confirmed"]
+  R2 --> R3["ROUND 3 — discovery
+from role-X's vantage point:
+what can role-X now reach?"]
+  R3 --> R4["ROUND 4 — validation
+role-X vs. the protected asset
+— confirmed or refuted"]
+  R4 -- "if refuted" --> R5["Prune this branch,
+pick next-highest-priority
+untested edge — anywhere"]
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+  </section>
+
+  <section id="p5-validation">
+    <p class="sec-eyebrow">V.3</p>
+    <h2>Validating one hypothesis can take many rounds itself</h2>
+    <p>Round 2 above was written as one step, but a careful verifier rarely resolves a hypothesis in a single tool call. The responsible order is to escalate only as far as the evidence forces you to: start passive, and only go active, and only go as narrowly active as possible, when the passive check can't settle it.</p>
+    <p>Concretely: a policy simulation call first — no side effects, fast, but sometimes genuinely ambiguous, because the simulator can't always see resource-based policies or service-control-policy interactions from the principal side alone. If that's inconclusive, an active probe — but scoped to exactly the one action the hypothesis is about, nothing broader. And even a successful or denied API response deserves one more check before it's trusted: a CloudTrail lookup confirming the call was actually evaluated the way it appears, ruling out eventual-consistency artifacts or a stale simulation. Only once that corroboration lines up does the verdict get written back as <span class="pill pill--confirmed">confirmed</span> or <span class="pill pill--refuted">refuted</span> rather than <span class="pill pill--inconclusive">inconclusive</span>.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. V.3 — Inside one verifier's convergence</span><span class="tag">still one depth-1 subagent spawn — many turns inside it</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TD
+  A["Passive check
+e.g. simulate_policy — no side effects"] --> B{"Conclusive?"}
+  B -- yes --> E["Converge:
+confirmed / refuted"]
+  B -- "no — ambiguous" --> C["Active probe —
+exactly this action, nothing broader"]
+  C --> D{"Corroborated
+by an independent signal
+e.g. CloudTrail?"}
+  D -- no --> F["inconclusive —
+recorded, not guessed"]
+  D -- yes --> E
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>This inner escalation is still, from the orchestrator's point of view, one round — one hypothesis went in, one structured verdict came back. What's inside that box can be a dozen turns of the platform's own turn loop, and the orchestrator never needs to see any of them.</p>
+  </section>
+
+  <section id="p5-survival">
+    <p class="sec-eyebrow">V.4</p>
+    <h2>What actually survives a hundred turns</h2>
+    <p>Grok Build's own compaction triggers around 85% of a session's context budget and rewrites older turns into a summary. A campaign running for hours will cross that threshold repeatedly — inside long-running verifiers, and especially across the orchestrator's own lifetime, which is the one actor in the system that's never supposed to end mid-campaign.</p>
+    <p>The design answer isn't to hope compaction happens to preserve the right nuance. It's to make re-grounding from the ledger a deliberate habit rather than an emergency fallback: at the start of <em class="term">every</em> round — not just once at campaign start — the orchestrator re-reads <code class="inline">ledger.json</code> in full and treats it, not its own rolling memory of earlier rounds, as ground truth. Whether or not a compaction actually fired since the last round becomes irrelevant, because the orchestrator was never relying on remembering anyway. That turns long-horizon coherence from a property you're hoping the model exhibits into a property the loop's own structure enforces.</p>
+    <div class="callout good">
+      <span class="callout-label">Same idea, independently arrived at</span>
+      <p>This is close to what Microsoft described as a "security context" layer in Project Perception (§IV.7) — a continuously updated external representation agents reason from, rather than reconstructing understanding from raw signals every time. Different vocabulary, same underlying answer to the same problem: durable state lives outside the model's own memory, not inside it.</p>
+    </div>
+    <p>The other half of staying bounded is architectural, not procedural: verifier subagents are short-lived and narrowly scoped by design (§I.3), so no single one of them ever needs to hold the whole campaign in context — only the one hypothesis it was handed. The campaign's total complexity grows with the ledger, a file with no context-window ceiling, while every individual actor working on it stays small.</p>
+  </section>
+
+  <section id="p5-priority">
+    <p class="sec-eyebrow">V.5</p>
+    <h2>Choosing what to test next</h2>
+    <p>Every round, more hypotheses are waiting than budget allows for. Deciding what to chase next needs an actual rule, not a vibe, or the campaign either tunnels forever down one thread or thrashes shallowly across all of them. Four factors worth scoring together: how strong the evidence already is on the path leading to this hypothesis, how close it sits to the protected asset in the attack graph, how much budget is already sunk into this thread versus what's left, and whether testing it would actually reduce uncertainty or is redundant with something already resolved.</p>
+    <p>In practice that reads as best-first search over the attack graph rather than pure depth-first or pure breadth-first: keep chasing a thread as long as it keeps confirming, because a confirming thread is generating new, closer-to-goal hypotheses faster than anything else could. The moment a thread refutes, its remaining unexplored children lose priority immediately, and the next round picks up whatever the highest-scoring untested item is anywhere in the ledger — which might be a sibling of the dead branch, or might be something from round one that never got picked up yet. Every one of these picks is written to the decision log (§I.4) with its score and the alternatives it beat — not for this round's benefit, but so a later review (§I.9) can tell whether the scoring itself was well-calibrated, not just whether the campaign succeeded.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. V.4 — Round-to-round selection</span><span class="tag">best-first, not fixed depth or breadth</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TD
+  A["Score every untested hypothesis:
+evidence so far + proximity to asset
++ remaining budget + novelty"] --> B["Dispatch the
+highest-scoring one"]
+  B --> C{"Result?"}
+  C -- confirmed --> D["Its new children
+inherit high priority —
+keep going deep"]
+  C -- refuted --> E["Its children
+drop in priority —
+go wide instead"]
+  D --> A
+  E --> A
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+  </section>
+
+  <section id="p5-stopping">
+    <p class="sec-eyebrow">V.6</p>
+    <h2>Knowing when to stop</h2>
+    <p>§I.11 left this as an open question, because it genuinely is one — proving a negative in security is fundamentally hard to close out completely. But "hard to complete" isn't the same as "no defensible stopping rule," and a campaign needs one that isn't just "ran out of money."</p>
+    <p>Three conditions, and the campaign stops on whichever fires first: <strong>coverage</strong> — every edge within some bounded number of hops of the protected asset has a confirmed or refuted status, not just untested; <strong>decay</strong> — the last several rounds have stopped surfacing new edges at all, meaning the graph has effectively stopped growing regardless of remaining budget; or <strong>budget</strong> — the hard expiry or spend/turn ceiling from <code class="inline">scope.toml</code> is hit first, independent of the other two. Whichever one triggers the stop gets recorded in the final report alongside a confidence level, not just a bare confirmed/refuted verdict — a campaign that stopped on budget with unexplored edges remaining is a meaningfully weaker result than one that stopped because coverage and decay both said there was nothing left to find, and the report should say so plainly rather than presenting both the same way.</p>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PART VI — FEASIBILITY & GETTING STARTED                      -->
+  <!-- ============================================================ -->
+
+  <div class="part-header" id="part6">
+    <p class="part-label">Part VI</p>
+    <h2 class="part-title" style="border:none;padding:0;">Feasibility &amp; Getting Started</h2>
+    <p class="part-sub">A grounded check of what Grok Build actually supports today for long-horizon operation, and a concrete recipe for a first campaign against a real target — source code, a live URL, read-only AWS, and Datadog.</p>
+  </div>
+
+  <nav class="toc" aria-label="Part VI contents">
+    <p>Part VI contents</p>
+    <ol>
+      <li><a href="#p6-verdict">VI.1 The verdict</a></li>
+      <li><a href="#p6-missing">VI.2 The missing piece is thin, and outside Grok Build</a></li>
+      <li><a href="#p6-inputs">VI.3 Your four inputs, mapped</a></li>
+      <li><a href="#p6-passive">VI.4 Why read-only AWS is a good place to start</a></li>
+      <li><a href="#p6-recipe">VI.5 A minimal recipe</a></li>
+      <li><a href="#p6-watch">VI.6 One thing worth watching</a></li>
+    </ol>
+  </nav>
+
+  <section id="p6-verdict">
+    <p class="sec-eyebrow">VI.1</p>
+    <h2>The verdict</h2>
+    <p>Six specific capabilities, checked against the actual source and shipped docs rather than assumed from the architecture alone:</p>
+    <div class="panel scroll-x">
+      <table class="spec">
+        <thead><tr><th>Capability</th><th>Status</th><th>The catch, if any</th></tr></thead>
+        <tbody>
+          <tr><td>Resumable sessions across days</td><td><span class="pill pill--full">fully supported</span></td><td>Disk-persisted — conversation, tool results, plan state, rewind snapshots. <code class="inline">grok --resume &lt;id&gt;</code> genuinely picks up where it left off.</td></tr>
+          <tr><td>External orchestration (headless / ACP)</td><td><span class="pill pill--full">fully supported</span></td><td>This is the load-bearing one — see §VI.2.</td></tr>
+          <tr><td><code class="inline">PreToolUse</code> hard deny</td><td><span class="pill pill--full">fully supported</span></td><td>Enforced unconditionally, before the tool runs — even under <code class="inline">--yolo</code>.</td></tr>
+          <tr><td>Background tasks / <code class="inline">/loop</code> / scheduler</td><td><span class="pill pill--partial">partial</span></td><td>Real, but scoped to one running process. No process running means nothing fires. <code class="inline">/loop</code> auto-expires after 7 days.</td></tr>
+          <tr><td>Subagent <code class="inline">resume_from</code></td><td><span class="pill pill--partial">partial</span></td><td>Genuine cross-session state, but only rehydrates once the <em class="term">parent</em> session is itself resumed first.</td></tr>
+          <tr><td>A built-in, always-on "campaign daemon"</td><td><span class="pill pill--none">not supported</span></td><td>Nothing in the platform runs independent of a <code class="inline">grok</code> process. This is the one piece you build.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Read across all six, the shape of the answer is consistent: Grok Build hands you every individual piece a long-horizon campaign needs — durable state, external control, hard-enforced gating — but doesn't assemble them into one always-on thing for you. That's not a limitation specific to this use case; it's true of any long-running automation built on a CLI tool, and it turns out to be a small amount of glue, not a fork.</p>
+  </section>
+
+  <section id="p6-missing">
+    <p class="sec-eyebrow">VI.2</p>
+    <h2>The missing piece is thin, and outside Grok Build</h2>
+    <p>Part V described three nested loops — a turn, a round, the campaign — without saying what actually drives the outermost one forward in real life. Now we can say it precisely: the campaign loop is a cron or systemd timer, living entirely outside any <code class="inline">grok</code> process, that periodically invokes Grok Build headlessly and resumes the same session each time.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. VI.1 — The outer loop, concretely</span><span class="tag">no process needs to stay running for days</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart TD
+  A["cron / systemd timer
+fires every N minutes"] --> B["grok -p '...' --output-format json
+-r &lt;session-id&gt;"]
+  B --> C["Orchestrator re-reads ledger.json,
+runs one round — dispatches
+verifier subagent(s)"]
+  C --> D["Ledger updated,
+process exits"]
+  D --> E{"Campaign stop
+condition met?
+(see §V.6)"}
+  E -- no --> A
+  E -- yes --> F(["Final report written,
+timer disabled"])
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>This is a genuine improvement on "just leave one process running for three days," not a compromise. State lives in the ledger and the resumable session on disk, not in a live process's memory — so it survives a laptop sleeping, a reboot, or the machine it runs on changing entirely. It also naturally rate-limits itself: each tick is one bounded round, which keeps any single invocation's cost and turn count small and auditable, rather than one unbounded session accumulating for days.</p>
+  </section>
+
+  <section id="p6-inputs">
+    <p class="sec-eyebrow">VI.3</p>
+    <h2>Your four inputs, mapped</h2>
+    <p>Source code, a live URL, read-only AWS, and Datadog aren't four separate integrations — they're the four places the discovery-and-validation loop from Part V actually plugs in.</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. VI.2 — Where each input feeds the loop</span><span class="tag">static + dynamic + config + telemetry</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3e9ef","primaryBorderColor":"#2f5e7c","primaryTextColor":"#16222e","lineColor":"#2f5e7c","tertiaryColor":"#f4f6f8","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+flowchart LR
+  Src["Source code
+local clone"] --> Disc["DISCOVERY
+static: read/grep, trace call paths,
+find authz checks, build hypotheses"]
+  Url["Target URL"] --> Probe["VALIDATION — active
+narrow, scoped HTTP probes
+against exactly one hypothesis"]
+  Aws["AWS — read only"] --> Passive["VALIDATION — passive
+simulate_policy, enumerate_principal,
+resource policy reads"]
+  Dd["Datadog"] --> Corrob["VALIDATION — corroborate
+APM traces, logs, error tracking
+confirm what actually happened"]
+  Disc --> Probe
+  Disc --> Passive
+  Probe --> Corrob
+  Passive --> Corrob
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>Source code turns discovery from black-box guessing into something closer to what a human auditor does — Grok Build's native read/grep/search tools, plus its codebase-graph indexing, can trace an actual authorization check (or its absence) directly, rather than inferring one from behavior alone. That's a meaningfully stronger starting position than the AWS-only worked example in Part I, where every hypothesis had to be inferred purely from IAM configuration.</p>
+    <p>Datadog is the piece that upgrades the validation sub-loop's "corroborate" step from §V.3. There's an official Datadog MCP server (GA since March 2026, 16+ tools spanning logs, metrics, APM, error tracking, and security signals) — config-only to add, no custom integration work. Where the AWS example used CloudTrail as its corroborating signal, here you have something richer: a hypothesis like "this endpoint skips its authorization check" can be corroborated by pulling the actual APM trace for a probe request and confirming the authz span never fired, rather than inferring it indirectly.</p>
+  </section>
+
+  <section id="p6-passive">
+    <p class="sec-eyebrow">VI.4</p>
+    <h2>Why read-only AWS is a good place to start</h2>
+    <p>Worth naming directly rather than treating as a limitation: read-only AWS access changes the campaign's mode of operation, and it changes it for the better as a starting point. Without any live-action credential, there's no <code class="inline">attempt_action</code> tool to build or gate at all — every AWS-side hypothesis gets resolved through policy simulation, resource-policy reads, and trust-graph enumeration, none of which have side effects. Combined with source-code reasoning and Datadog corroboration, the campaign can reach a confirmed-or-refuted verdict on most hypotheses without ever touching a live write path.</p>
+    <div class="callout good">
+      <span class="callout-label">Passive first, active later</span>
+      <p>This maps cleanly onto a two-stage rollout: run the first real campaign in this fully passive mode — safest possible posture, and still genuinely useful — and only introduce a narrowly-scoped, <code class="inline">attempt_action</code>-style active credential once the passive loop, the ledger, and the scope hook have all been proven out. Treat active verification as an upgrade you earn, not a starting requirement.</p>
+    </div>
+  </section>
+
+  <section id="p6-recipe">
+    <p class="sec-eyebrow">VI.5</p>
+    <h2>A minimal recipe</h2>
+    <p>Concretely, in order:</p>
+    <ol>
+      <li>Point Grok Build at the cloned source repository as the working directory — no configuration needed, this is the default behavior.</li>
+      <li>Add the Datadog MCP server and a read-only AWS permission profile to <code class="inline">config.toml</code>.</li>
+      <li>Write <code class="inline">scope.toml</code> once, by hand, outside the agent's write access — target URL, AWS account/region, protected assets, campaign expiry.</li>
+      <li>Register the <code class="inline">PreToolUse</code> scope-enforcement hook.</li>
+      <li>Launch once, capture the session id, then hand the loop to cron.</li>
+    </ol>
+    <div class="panel">
+      <div class="panel-caption"><span>~/.grok/config.toml</span><span class="tag">excerpt</span></div>
+      <pre class="code">[mcp_servers.datadog]
+url = "https://mcp.datadoghq.com/api/unstable/mcp-server/mcp"
+headers = { "DD-API-KEY" = "env:DD_API_KEY", "DD-APPLICATION-KEY" = "env:DD_APP_KEY" }
+
+[permission]
+allow = [
+  "Bash(aws iam simulate-principal-policy:*)",
+  "Bash(aws iam get-*:*)",
+  "Bash(aws iam list-*:*)",
+  "Bash(aws accessanalyzer:*)",
+]
+deny = ["Bash(aws * delete-*:*)", "Bash(aws * put-*:*)", "Bash(aws * create-*:*)"]</pre>
+    </div>
+    <div class="panel">
+      <div class="panel-caption"><span>bootstrap</span><span class="tag">shell</span></div>
+      <pre class="code"># one-time: start the campaign, capture the session id
+SESSION_ID=$(grok -p "Begin campaign: security/campaigns/aws-role-x/ledger.json" \
+  --output-format json | jq -r '.sessionId')
+echo "$SESSION_ID" > security/campaigns/aws-role-x/session.txt
+
+# cron entry — every 20 minutes, resume and run one round
+*/20 * * * * grok -p "Continue the campaign — read the ledger, run the next round." \
+  --output-format json -r "$(cat security/campaigns/aws-role-x/session.txt)" \
+  >> security/campaigns/aws-role-x/transcript.jsonl</pre>
+    </div>
+  </section>
+
+  <section id="p6-watch">
+    <p class="sec-eyebrow">VI.6</p>
+    <h2>One thing worth watching</h2>
+    <p>The MCP specification itself was updated days ago (2026-07-28) to add a "Tasks" extension specifically for long-running work, moving toward a stateless core with native support for operations that outlive a single request. If Grok Build's MCP client picks this up, it could eventually let a single long-running tool call represent more of the outer loop natively, rather than cron chunking it into rounds. That's speculative — worth a mention, not worth designing around yet.</p>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PART VII — OPERATOR WALKTHROUGH                              -->
+  <!-- ============================================================ -->
+
+  <div class="part-header" id="part7">
+    <p class="part-label">Part VII</p>
+    <h2 class="part-title" style="border:none;padding:0;">Operator Walkthrough: Start, Monitor, Support, Finalize</h2>
+    <p class="part-sub">What running a campaign actually looks like from your side of the screen — the commands you type, what you see while it runs, how it reaches you when it needs a decision, and what you're left with at the end.</p>
+  </div>
+
+  <nav class="toc" aria-label="Part VII contents">
+    <p>Part VII contents</p>
+    <ol>
+      <li><a href="#p7-overview">VII.1 The whole lifecycle, at once</a></li>
+      <li><a href="#p7-start">VII.2 Starting</a></li>
+      <li><a href="#p7-monitor">VII.3 Monitoring</a></li>
+      <li><a href="#p7-support">VII.4 Supporting it mid-campaign</a></li>
+      <li><a href="#p7-finalize">VII.5 Finalizing</a></li>
+    </ol>
+  </nav>
+
+  <section id="p7-overview">
+    <p class="sec-eyebrow">VII.1</p>
+    <h2>The whole lifecycle, at once</h2>
+    <p>Before the detail, the shape of the whole thing — you, a timer, the resumed session, and the two files that carry everything across the gap between rounds:</p>
+    <div class="panel diagram">
+      <div class="panel-caption"><span>Fig. VII.1 — Full lifecycle</span><span class="tag">you, the timer, the session, the files</span></div>
+      <div class="diagram-body">
+<pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"actorBkg":"#e3e9ef","actorBorder":"#2f5e7c","actorTextColor":"#16222e","signalColor":"#2f5e7c","signalTextColor":"#16222e","labelBoxBkgColor":"#f4f6f8","labelBoxBorderColor":"#2f5e7c","labelTextColor":"#16222e","loopTextColor":"#16222e","noteBkgColor":"#f2ece4","noteBorderColor":"#b0591f","noteTextColor":"#16222e","activationBorderColor":"#2f5e7c","activationBkgColor":"#e3e9ef","fontFamily":"ui-monospace, SFMono-Regular, monospace","fontSize":"13px"}}}%%
+sequenceDiagram
+    actor H as You
+    participant T as cron timer
+    participant S as Grok Build session
+    participant V as Verifier subagents
+    participant F as ledger.json / scope.toml
+
+    H->>F: author scope.toml, by hand
+    H->>S: grok -p "begin campaign" — interactive
+    S-->>H: confirms brief, asks clarifying questions
+    Note over H,S: sanity check, before anything unattended
+    H->>T: enable timer, detach
+
+    loop every N minutes
+        T->>S: grok -p "continue" -r session-id
+        S->>F: re-read ledger
+        S->>V: spawn verifier(s) for top hypotheses
+        V-->>S: confirmed / refuted / new hypotheses
+        S->>F: update ledger
+        opt needs human input
+            S-->>H: notification — flagged in ledger
+            H->>S: grok --resume session-id — answer, redirect
+            H->>F: edit scope.toml, only if expansion is warranted
+        end
+    end
+
+    T->>S: stop condition met
+    S-->>H: final report written
+    H->>T: disable timer
+</pre>
+      </div>
+      <p class="zoom-hint">⤢ click diagram to enlarge</p>
+    </div>
+    <p>Four things happen in that picture that are worth being deliberate about, one per section below: you don't hand off blind, you don't monitor by staring at a terminal, the agent doesn't guess when it hits a wall, and the campaign doesn't just stop — it closes out.</p>
+  </section>
+
+  <section id="p7-start">
+    <p class="sec-eyebrow">VII.2</p>
+    <h2>Starting</h2>
+    <p>Two steps before anything runs unattended. First, you write <code class="inline">scope.toml</code> yourself — not the agent, ever, per the fail-closed design in §I.6. Second, and easy to skip but worth not skipping: run the campaign brief <em class="term">interactively</em> once before handing it to a timer. This is you, watching it read the scope file, form its initial recon plan, and state back what it thinks the goal and boundaries are — the one moment you can catch a misread target or a too-loose scope before it runs unattended for days.</p>
+    <div class="panel">
+      <div class="panel-caption"><span>terminal</span><span class="tag">the sanity-check run</span></div>
+      <pre class="code">$ grok
+&gt; Begin campaign: security/campaigns/aws-role-x/ledger.json
+
+Read scope.toml. Goal: prove app-worker cannot reach
+s3://prod-secrets/*. Expiry: 2026-08-15. Starting recon —
+enumerating app-worker's attached and inline policies first.
+Does this match what you intended? [waiting]</pre>
+    </div>
+    <p>Once that matches your intent, capture the session id and hand off. Two ways to keep the outer loop turning, worth choosing deliberately rather than defaulting to whichever you saw first: an external cron/systemd timer invoking Grok Build headlessly needs no process alive between ticks and survives a reboot — the more resilient choice for a genuinely multi-day campaign, and the one used in the rest of this part. The alternative, a durable task scheduled from inside the session itself, is simpler to set up but only fires while some <code class="inline">grok</code> process — even <code class="inline">agent serve</code> running quietly in the background — stays alive the whole time.</p>
+  </section>
+
+  <section id="p7-monitor">
+    <p class="sec-eyebrow">VII.3</p>
+    <h2>Monitoring</h2>
+    <p>Between ticks, there's no live process to watch — which is a feature, not a gap, per the resilience argument in §VII.2. It also means the source of truth for "how's it going" is the same file that drives the loop: <code class="inline">ledger.json</code>. A tiny script reading it (a few lines of <code class="inline">jq</code>, nothing more) gives you the equivalent of a status card at a glance:</p>
+    <div class="status-card">
+      <div class="status-card-head">
+        <span class="status-name">aws-role-x-cannot-reach-bucket-y</span>
+        <span class="status-badge">● running — round 14</span>
+      </div>
+      <div class="stat-grid">
+        <div><span class="stat-label">Elapsed</span><span class="stat-value">2d 6h</span></div>
+        <div><span class="stat-label">Turns used</span><span class="stat-value">231 / 400</span></div>
+        <div><span class="stat-label">Spend</span><span class="stat-value">$4.80 / $25.00</span></div>
+      </div>
+      <div class="budget-bar"><div class="budget-bar-fill" style="width: 58%;"></div></div>
+      <div class="hypo-counts">
+        <span class="pill pill--confirmed">confirmed × 2</span>
+        <span class="pill pill--refuted">refuted × 11</span>
+        <span class="pill pill--testing">testing × 1</span>
+        <span class="pill pill--untested">untested × 4</span>
+        <span class="pill pill--inconclusive">inconclusive × 1</span>
+      </div>
+      <div class="needs-input">⚠ needs your input — H9 requests scope expansion, see §VII.4</div>
+    </div>
+    <p>When you do want to watch something live — the interactive sanity check in §VII.2, or a support session in §VII.4 — Grok Build's own multi-session dashboard shows the campaign's session and any currently-spawned verifier subagents in real time. That's the tool for the moments you're actually present; the status card above is the tool for the days you're not.</p>
+  </section>
+
+  <section id="p7-support">
+    <p class="sec-eyebrow">VII.4</p>
+    <h2>Supporting it mid-campaign</h2>
+    <p>Two kinds of moments genuinely need you, and the design principle for both is the same one the scope hook already lives by: <strong>escalate by pausing, never by auto-expanding.</strong></p>
+    <p>The first is an ordinary permission <em class="term">Ask</em> the policy can't resolve on its own — a call that isn't clearly allowed and isn't clearly on the denied list either. Left alone in headless mode, an Ask has nothing to wait for; there's no terminal on the other end. So the default has to be to resolve it as a deny, the same fail-closed instinct as the scope hook itself, and mark whatever hypothesis triggered it <span class="pill pill--inconclusive">inconclusive</span> with a note explaining why, rather than letting it hang or silently dropping it.</p>
+    <p>The second is more interesting: the agent itself proposing a scope expansion, because a promising lead points at an asset or account <code class="inline">scope.toml</code> doesn't currently cover. This should never resolve itself either way automatically — it's a pause, with the reasoning written into the ledger, and a notification fired through a hook so it actually reaches you rather than waiting to be noticed. You decide whether the lead is worth widening scope for; if it is, <em class="term">you</em> edit <code class="inline">scope.toml</code> by hand, because the agent still can't.</p>
+    <div class="panel">
+      <div class="panel-caption"><span>terminal</span><span class="tag">resolving a blocked item</span></div>
+      <pre class="code">$ grok --resume aws-role-x-cannot-reach-bucket-y
+
+H9 is blocked: role-X's trust policy also permits assumption
+from account 222222222222, outside current scope. Confirming
+this would require expanding allowed_accounts. Should I proceed?
+
+&gt; Yes — I've added 222222222222 to scope.toml. Continue with H9,
+  same expiry.</pre>
+    </div>
+    <p>You can detach right after — exit the interactive session, and the next cron tick resumes the same session id headlessly and carries on. Nothing about the loop cares whether the last round that touched this session was a timer or you typing at it directly; that's what makes dropping in and out possible without derailing anything mid-round.</p>
+  </section>
+
+  <section id="p7-finalize">
+    <p class="sec-eyebrow">VII.5</p>
+    <h2>Finalizing</h2>
+    <p>When one of the three stop conditions from §V.6 fires — coverage, decayed discovery rate, or budget — the orchestrator's last round should write a closing summary, not just stop mid-ledger. Worth specifying what that summary actually contains, since "campaign complete" on its own tells you nothing: the original goal statement, the overall verdict with an explicit confidence level, which of the three conditions triggered the stop, the confirmed finding chain(s) with evidence references, the refuted branches — a real, useful negative result, not noise to discard — and total turns and spend against budget. This is also the natural point to run the decision-log review from §I.9 — the campaign is over, the full log exists, and any priority-scoring or escalation-pattern findings are freshest right when there's a complete run to look back across.</p>
+    <p>Then a short teardown checklist, easy to forget under "it's done" relief but worth doing every time: disable the cron entry so a finished campaign doesn't keep ticking, expire or revoke the scoped credential if it wasn't already time-boxed to the campaign's own expiry, and archive the campaign directory — ledger, transcript, evidence — somewhere with retention that matches whatever compliance expectations apply to the engagement. If the run doubled as gym practice rather than a live engagement, this is also the point where anything genuinely learned gets queued as a candidate skill for the human review step in §I.9 — the loop that turns one campaign's experience into the next one's head start.</p>
+  </section>
+
+  <footer class="doc-footer">
+    Grok Build extension design — drafted on branch <code>initial-explorations</code>. Seven parts, merged from the working series into one document.
+  </footer>
+
+  <div class="lightbox-overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+    <div class="lightbox-content">
+      <button class="lightbox-close" type="button" aria-label="Close enlarged diagram">&times;</button>
+      <div class="lightbox-inner"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+(function () {
+  var overlay = document.getElementById('lightbox');
+  var inner = overlay.querySelector('.lightbox-inner');
+  var closeBtn = overlay.querySelector('.lightbox-close');
+
+  function openLightbox(svg) {
+    if (!svg) return;
+    inner.innerHTML = '';
+    var clone = svg.cloneNode(true);
+    clone.removeAttribute('height');
+    clone.style.width = 'min(1500px, 90vw)';
+    clone.style.height = 'auto';
+    clone.style.maxWidth = 'none';
+    clone.style.display = 'block';
+    inner.appendChild(clone);
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    closeBtn.focus();
+  }
+  function closeLightbox() {
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+    inner.innerHTML = '';
+  }
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeLightbox();
+  });
+  closeBtn.addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) closeLightbox();
+  });
+
+  function wire(container) {
+    var svg = container.querySelector('svg');
+    if (svg && !container.dataset.zoomWired) {
+      container.dataset.zoomWired = 'true';
+      container.setAttribute('tabindex', '0');
+      container.setAttribute('role', 'button');
+      container.setAttribute('aria-label', 'Enlarge diagram');
+      container.addEventListener('click', function () {
+        openLightbox(container.querySelector('svg'));
+      });
+      container.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openLightbox(container.querySelector('svg'));
+        }
+      });
+    }
+  }
+
+  var containers = document.querySelectorAll('.panel.diagram .diagram-body');
+  containers.forEach(function (c) {
+    wire(c);
+    var obs = new MutationObserver(function () { wire(c); });
+    obs.observe(c, { childList: true, subtree: true });
+  });
+})();
+</script>
