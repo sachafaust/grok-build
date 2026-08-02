@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          { "type": "command", "command": "scripts/scope_hook.py", "timeout": 5 }
+        ]
+      }
+    ]
+  }
+}

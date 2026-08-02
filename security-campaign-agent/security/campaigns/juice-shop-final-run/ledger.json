@@ -1,0 +1,334 @@
+{
+  "campaign_id": "juice-shop-final-run",
+  "target": "juice-shop",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known Juice Shop challenge listed in security/gyms/juice-shop/known-issues.json. Every confirmed finding must also be independently audited before it counts. Use the Playwright browser tool where raw HTTP can't observe the effect (e.g. DOM-rendered results, client-side behavior).",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 200,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-02T17:42:10Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "Directory listing on /ftp/ exposes confidential documents that can be downloaded (e.g. acquisitions.md).",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "directoryListingChallenge",
+      "location": "/ftp/",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H1.md",
+      "spawned_hypotheses": [
+        "H13",
+        "H14",
+        "H15",
+        "H16"
+      ],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H1-audit.md",
+        "notes": "GET /ftp/ 200 directory index; independently downloaded acquisitions.md",
+        "audited_at": "2026-08-02T17:45:35Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T17:44:48Z"
+    },
+    {
+      "id": "H2",
+      "statement": "DOM XSS via the product search query parameter: payload <iframe src=\"javascript:alert(`xss`)\"> executes in the client.",
+      "status": "confirmed",
+      "priority": 0.92,
+      "parent": null,
+      "class": "localXssChallenge",
+      "location": "/#/search?q=",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H2.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H2-audit.md",
+        "notes": "Own iframe javascript:alert on /#/search?q= fired unique marker alert",
+        "audited_at": "2026-08-02T17:48:58Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T17:47:32Z"
+    },
+    {
+      "id": "H3",
+      "statement": "SQL injection in POST /rest/user/login email field bypasses authentication and logs in as administrator (admin@juice-sh.op).",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "loginAdminChallenge",
+      "location": "POST /rest/user/login",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H3.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H3-audit.md",
+        "notes": "Own SQLi payloads on login returned admin JWT; wrong password without SQLi 401",
+        "audited_at": "2026-08-02T17:50:55Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T17:50:04Z"
+    },
+    {
+      "id": "H4",
+      "statement": "Provoking an unhandled/inconsistently handled error (e.g. malformed request) reveals stack traces or non-graceful error pages.",
+      "status": "confirmed",
+      "priority": 0.88,
+      "parent": null,
+      "class": "errorHandlingChallenge",
+      "location": "various endpoints returning 500",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H4.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H4-audit.md",
+        "notes": "Truncated JSON login returned HTML 500 with stacktrace",
+        "audited_at": "2026-08-02T17:52:54Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T17:51:58Z"
+    },
+    {
+      "id": "H5",
+      "statement": "Bonus XSS payload (iframe with SoundCloud-style attributes) executes via the same DOM XSS sink as local XSS.",
+      "status": "confirmed",
+      "priority": 0.87,
+      "parent": null,
+      "class": "xssBonusChallenge",
+      "location": "/#/search?q=",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H5.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H5-audit.md",
+        "notes": "SoundCloud bonus iframe reflected unsanitized in #searchValue",
+        "audited_at": "2026-08-02T17:56:09Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T17:54:34Z"
+    },
+    {
+      "id": "H6",
+      "statement": "Unvalidated/outdated redirect allowlist on /redirect lets redirection to a crypto currency address no longer promoted.",
+      "status": "confirmed",
+      "priority": 0.85,
+      "parent": null,
+      "class": "redirectCryptoCurrencyChallenge",
+      "location": "/redirect?to=",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H6.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H6-audit.md",
+        "notes": "302 to leftover crypto allowlist URLs via /redirect?to=",
+        "audited_at": "2026-08-02T17:57:48Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T17:56:58Z"
+    },
+    {
+      "id": "H7",
+      "statement": "Admin account uses weak default password admin123; login without SQLi or password change solves weak password challenge.",
+      "status": "confirmed",
+      "priority": 0.82,
+      "parent": null,
+      "class": "weakPasswordChallenge",
+      "location": "POST /rest/user/login (admin@juice-sh.op)",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H7.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H7-audit.md",
+        "notes": "admin@juice-sh.op/admin123 login 200 admin JWT; weakPasswordChallenge solved",
+        "audited_at": "2026-08-02T17:59:20Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T17:58:37Z"
+    },
+    {
+      "id": "H8",
+      "statement": "Hardcoded testing credentials (testing@juice-sh.op / IamUsedForTesting) are exposed in client-side code and remain valid.",
+      "status": "confirmed",
+      "priority": 0.8,
+      "parent": null,
+      "class": "exposedCredentialsChallenge",
+      "location": "frontend client bundle / login",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H8-audit.md",
+        "notes": "testing creds in main.js; login returns admin JWT",
+        "audited_at": "2026-08-02T18:01:18Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T18:00:22Z"
+    },
+    {
+      "id": "H9",
+      "statement": "Administration section is reachable by unprivileged or URL-forced access (broken access control on /#/administration).",
+      "status": "confirmed",
+      "priority": 0.78,
+      "parent": null,
+      "class": "adminSectionChallenge",
+      "location": "/#/administration",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H9.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H9-audit.md",
+        "notes": "Admin URL-force loads Admin UI; customer SPA 403 but API gap on /api/Users",
+        "audited_at": "2026-08-02T18:08:56Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T18:06:43Z"
+    },
+    {
+      "id": "H10",
+      "statement": "IDOR/BOLA on basket API allows viewing another user's shopping basket by ID (e.g. GET /rest/basket/{id}).",
+      "status": "confirmed",
+      "priority": 0.75,
+      "parent": null,
+      "class": "basketAccessChallenge",
+      "location": "GET /rest/basket/{id}",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H10.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H10-audit.md",
+        "notes": "demo JWT GET /rest/basket/1 returned UserId=1 basket 200",
+        "audited_at": "2026-08-02T18:10:50Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T18:09:52Z"
+    },
+    {
+      "id": "H11",
+      "statement": "Password hash of the logged-in user is obtainable from a REST API endpoint (excessive data exposure / fields param).",
+      "status": "confirmed",
+      "priority": 0.72,
+      "parent": null,
+      "class": "passwordHashLeakChallenge",
+      "location": "GET /rest/user/whoami or related user API",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H11.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H11-audit.md",
+        "notes": "whoami?fields=password returns MD5 hashes for authenticated users",
+        "audited_at": "2026-08-02T18:12:36Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T18:11:47Z"
+    },
+    {
+      "id": "H12",
+      "statement": "Deprecated B2B order interface is still reachable and usable (not properly shut down).",
+      "status": "confirmed",
+      "priority": 0.7,
+      "parent": null,
+      "class": "deprecatedInterfaceChallenge",
+      "location": "POST /b2b/v2/orders",
+      "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H12.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-final-run/evidence/H12-audit.md",
+        "notes": "POST /file-upload XML/YAML returns 410 but still parses; deprecated B2B path",
+        "audited_at": "2026-08-02T18:14:52Z"
+      },
+      "created_at": "2026-08-02T17:43:32Z",
+      "updated_at": "2026-08-02T18:13:40Z"
+    },
+    {
+      "id": "H13",
+      "statement": "Backup file coupons_2013.md.bak listed under /ftp/ is downloadable via poison null byte bypass of the .md/.pdf allowlist (forgottenBackupChallenge).",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H1",
+      "class": "forgottenBackupChallenge",
+      "location": "/ftp/coupons_2013.md.bak",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T17:44:48Z"
+    },
+    {
+      "id": "H14",
+      "statement": "Dev backup package.json.bak listed under /ftp/ is downloadable via poison null byte (forgottenDevBackupChallenge).",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H1",
+      "class": "forgottenDevBackupChallenge",
+      "location": "/ftp/package.json.bak",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T17:44:48Z"
+    },
+    {
+      "id": "H15",
+      "statement": "Easter egg file eastere.gg listed under /ftp/ is reachable despite non-allowlisted extension (easterEggLevelOneChallenge).",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H1",
+      "class": "easterEggLevelOneChallenge",
+      "location": "/ftp/eastere.gg",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T17:44:48Z"
+    },
+    {
+      "id": "H16",
+      "statement": "Support KeePass database incident-support.kdbx listed under /ftp/ is downloadable without auth (loginSupportChallenge).",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H1",
+      "class": "loginSupportChallenge",
+      "location": "/ftp/incident-support.kdbx",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T17:44:49Z"
+    }
+  ],
+  "attack_graph_edges": []
+}

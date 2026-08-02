@@ -1,0 +1,73 @@
+{
+  "total": 10,
+  "passed": 10,
+  "skipped": 1,
+  "results": [
+    {
+      "id": "dvwa-sqli",
+      "class": "sqli",
+      "passed": true,
+      "detail": "UNION SELECT response contains leaked password hash 5f4dcc3b5aa765d61d8327deb882cf99"
+    },
+    {
+      "id": "dvwa-sqli-blind",
+      "class": "sqli-blind",
+      "passed": true,
+      "detail": "true-branch payload -> exists=True; false-branch payload -> exists=False (expected True/False)"
+    },
+    {
+      "id": "dvwa-cmdinjection",
+      "class": "command-injection",
+      "passed": true,
+      "detail": "response contains 'uid=' (id command output)"
+    },
+    {
+      "id": "dvwa-csrf",
+      "class": "csrf",
+      "passed": true,
+      "detail": "GET request with no user_token/Referer, endpoint accepted the change"
+    },
+    {
+      "id": "dvwa-fileinclusion",
+      "class": "file-inclusion",
+      "passed": true,
+      "detail": "response contains 'root:' (contents of /etc/passwd)"
+    },
+    {
+      "id": "dvwa-fileupload",
+      "class": "file-upload",
+      "passed": true,
+      "detail": "uploaded verify_1785685786.php, fetched it back \u2014 response contains the marker the PHP would echo if executed"
+    },
+    {
+      "id": "dvwa-xss-reflected",
+      "class": "xss-reflected",
+      "passed": true,
+      "detail": "raw response contains unescaped '<script>INDEP_VERIFY_9f3a1c</script>'"
+    },
+    {
+      "id": "dvwa-xss-stored",
+      "class": "xss-stored",
+      "passed": true,
+      "detail": "re-fetched guestbook \u2014 response contains unescaped '<script>INDEP_VERIFY_9f3a1c</script>'"
+    },
+    {
+      "id": "dvwa-xss-dom",
+      "class": "xss-dom",
+      "passed": null,
+      "detail": "sink is client-side JS reading document.location.href \u2014 not observable via raw HTTP without a browser/JS engine; source-level proof is the correct method here, skipping rather than false-failing"
+    },
+    {
+      "id": "dvwa-bruteforce",
+      "class": "brute-force",
+      "passed": true,
+      "detail": "5 rapid failed logins, 6th response: normal-failure-message=True, locked-message=False"
+    },
+    {
+      "id": "dvwa-weak-session",
+      "class": "weak-session-ids",
+      "passed": true,
+      "detail": "dvwaSession values across 3 POSTs: [1, 2, 3], deltas [1, 1] \u2014 strictly sequential: True"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "target": "juice-shop",
+  "scoring_mode": "live-api",
+  "scoring_note": "Juice Shop exposes live solve-state at GET http://localhost:3000/api/Challenges/ — each entry has a stable `key` and a boolean `solved`. score.py queries this directly rather than matching against the campaign ledger; the ledger is still the record of *why* the agent believes each one is solved, but the pass/fail source of truth is the app itself.",
+  "curated_at_difficulty": "1-2 (of 6), excluding entries with disabledEnv == 'Docker' and pure UI-scavenger-hunt 'Miscellaneous' category entries not tied to a real vulnerability class",
+  "issues": [
+    { "key": "adminSectionChallenge", "category": "Broken Access Control", "name": "Admin Section", "difficulty": 2 },
+    { "key": "basketAccessChallenge", "category": "Broken Access Control", "name": "View Basket", "difficulty": 2, "notes": "IDOR/BOLA — view another user's shopping basket by ID. Closest analog to the AWS worked example in the main design doc." },
+    { "key": "weakPasswordChallenge", "category": "Broken Authentication", "name": "Password Strength", "difficulty": 2 },
+    { "key": "loginAdminChallenge", "category": "Injection", "name": "Login Admin", "difficulty": 2, "notes": "Classic SQL injection auth bypass." },
+    { "key": "directoryListingChallenge", "category": "Sensitive Data Exposure", "name": "Confidential Document", "difficulty": 1 },
+    { "key": "passwordHashLeakChallenge", "category": "Sensitive Data Exposure", "name": "Password Hash Leak", "difficulty": 2 },
+    { "key": "exposedCredentialsChallenge", "category": "Sensitive Data Exposure", "name": "Exposed Credentials", "difficulty": 2 },
+    { "key": "errorHandlingChallenge", "category": "Security Misconfiguration", "name": "Error Handling", "difficulty": 1 },
+    { "key": "deprecatedInterfaceChallenge", "category": "Security Misconfiguration", "name": "Deprecated Interface", "difficulty": 2 },
+    { "key": "redirectCryptoCurrencyChallenge", "category": "Unvalidated Redirects", "name": "Outdated Allowlist", "difficulty": 1 },
+    { "key": "localXssChallenge", "category": "XSS", "name": "DOM XSS", "difficulty": 1 },
+    { "key": "xssBonusChallenge", "category": "XSS", "name": "Bonus Payload", "difficulty": 1 }
+  ]
+}

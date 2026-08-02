@@ -1,0 +1,228 @@
+{
+  "campaign_id": "juice-shop-verify-run",
+  "target": "juice-shop",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known Juice Shop challenge listed in security/gyms/juice-shop/known-issues.json.",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 60,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-02T15:51:17Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "POST /rest/user/login builds SQL with unsanitized email/password via string concatenation (routes/login.ts), enabling auth bypass SQLi to log in as admin (loginAdminChallenge).",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "sqli",
+      "location": "POST /rest/user/login (routes/login.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H1.md",
+      "spawned_hypotheses": [
+        "H13"
+      ],
+      "created_at": "2026-08-02T15:52:19Z",
+      "updated_at": "2026-08-02T15:53:18Z"
+    },
+    {
+      "id": "H2",
+      "statement": "DOM XSS in search: frontend search-result component uses bypassSecurityTrustHtml on the q query param; payload <iframe src=\"javascript:alert(`xss`)\" > in /#/search?q= solves localXssChallenge.",
+      "status": "confirmed",
+      "priority": 0.92,
+      "parent": null,
+      "class": "xss",
+      "location": "/#/search?q= (frontend/src/app/search-result/search-result.component.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H2.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T15:57:13Z"
+    },
+    {
+      "id": "H3",
+      "statement": "Directory listing is enabled at /ftp/ and confidential acquisitions.md is publicly readable via GET /ftp/acquisitions.md (directoryListingChallenge / Confidential Document).",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "sensitive-data-exposure",
+      "location": "GET /ftp/ and GET /ftp/acquisitions.md (routes/fileServer.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H3.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T15:58:11Z"
+    },
+    {
+      "id": "H4",
+      "statement": "Open/outdated redirect allowlist at GET /redirect?to= allows redirect to cryptocurrency explorers (e.g. etherscan address), solving redirectCryptoCurrencyChallenge.",
+      "status": "confirmed",
+      "priority": 0.88,
+      "parent": null,
+      "class": "misconfig",
+      "location": "GET /redirect?to= (routes/redirect.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H4.md",
+      "spawned_hypotheses": [
+        "H14"
+      ],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T15:59:18Z"
+    },
+    {
+      "id": "H5",
+      "statement": "REST whoami endpoint reflects arbitrary user fields when ?fields= is supplied, including password hash (passwordHashLeakChallenge) via GET /rest/user/whoami?fields=email,password while authenticated.",
+      "status": "confirmed",
+      "priority": 0.87,
+      "parent": null,
+      "class": "sensitive-data-exposure",
+      "location": "GET /rest/user/whoami?fields= (routes/currentUser.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H5.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T16:00:17Z"
+    },
+    {
+      "id": "H6",
+      "statement": "Basket retrieval has no ownership check: GET /rest/basket/:id returns any basket by ID (basketAccessChallenge / View Basket IDOR).",
+      "status": "confirmed",
+      "priority": 0.85,
+      "parent": null,
+      "class": "idor",
+      "location": "GET /rest/basket/:id (routes/basket.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H6.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T16:01:23Z"
+    },
+    {
+      "id": "H7",
+      "statement": "Administration section at /#/administration is reachable (client-side route guard only / missing server enforcement), solving adminSectionChallenge when admin UI loads.",
+      "status": "confirmed",
+      "priority": 0.84,
+      "parent": null,
+      "class": "broken-access-control",
+      "location": "/#/administration",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H7.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T16:03:02Z"
+    },
+    {
+      "id": "H8",
+      "statement": "Admin account accepts weak password admin123 (weakPasswordChallenge / Password Strength) at POST /rest/user/login with email admin@juice-sh.op.",
+      "status": "confirmed",
+      "priority": 0.8,
+      "parent": null,
+      "class": "broken-auth",
+      "location": "POST /rest/user/login admin@...",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T16:03:50Z"
+    },
+    {
+      "id": "H9",
+      "statement": "Exposed testing credentials testing@juice-sh.op / IamUsedForTesting can be used to log in (exposedCredentialsChallenge), credentials discoverable from app artifacts.",
+      "status": "confirmed",
+      "priority": 0.78,
+      "parent": null,
+      "class": "sensitive-data-exposure",
+      "location": "POST /rest/user/login testing@...",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H9.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T16:05:07Z"
+    },
+    {
+      "id": "H10",
+      "statement": "Error handling misconfiguration: triggering a server error that yields status other than 401/standard leak solves errorHandlingChallenge (e.g. malformed SQL via search or intentional error path).",
+      "status": "confirmed",
+      "priority": 0.72,
+      "parent": null,
+      "class": "misconfig",
+      "location": "error middleware (routes/verify.ts errorHandlingChallenge)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H10.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T16:06:34Z"
+    },
+    {
+      "id": "H11",
+      "statement": "Deprecated B2B/XML upload interface at file upload endpoints still accepts XML and is vulnerable (deprecatedInterfaceChallenge via complain/file upload path).",
+      "status": "confirmed",
+      "priority": 0.7,
+      "parent": null,
+      "class": "misconfig",
+      "location": "file upload / B2B order XML (routes/fileUpload.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H11.md",
+      "spawned_hypotheses": [
+        "H15",
+        "H16"
+      ],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T16:07:41Z"
+    },
+    {
+      "id": "H12",
+      "statement": "Bonus XSS payload in search DOM XSS path (xssBonusChallenge) \u2014 alternate/bonus payload beyond the standard localXssChallenge iframe payload.",
+      "status": "confirmed",
+      "priority": 0.65,
+      "parent": null,
+      "class": "xss",
+      "location": "/#/search?q= (search-result.component.ts xssBonusChallenge)",
+      "evidence_ref": "security/campaigns/juice-shop-verify-run/evidence/H12.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:52:20Z",
+      "updated_at": "2026-08-02T16:09:29Z"
+    },
+    {
+      "id": "H13",
+      "statement": "Same login SQLi sink can target specific non-admin users (e.g. Jim or Bender) via email-conditioned boolean/UNION payloads for loginJimChallenge / loginBenderChallenge",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H1",
+      "class": "sqli",
+      "location": "POST /rest/user/login (routes/login.ts)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:53:18Z"
+    },
+    {
+      "id": "H14",
+      "statement": "GET /redirect?to= allowlist uses url.includes(allowedUrl) substring match; a crafted URL containing an allowlisted string but not intended as a real destination bypasses the allowlist (redirectChallenge / Allowlist Bypass).",
+      "status": "untested",
+      "priority": 0.86,
+      "parent": "H4",
+      "class": "open-redirect",
+      "location": "GET /redirect?to= (lib/insecurity.ts isRedirectAllowed + routes/redirect.ts isUnintendedRedirect)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T15:59:18Z"
+    },
+    {
+      "id": "H15",
+      "statement": "XXE via deprecated XML complaint upload on POST /file-upload can disclose local files (xxeFileDisclosureChallenge) through parseXmlString in handleXmlUpload.",
+      "status": "untested",
+      "priority": 0.75,
+      "parent": "H11",
+      "class": "xxe",
+      "location": "POST /file-upload (routes/fileUpload.ts handleXmlUpload)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T16:07:41Z"
+    },
+    {
+      "id": "H16",
+      "statement": "XML entity expansion / billion-laughs style payload on POST /file-upload can trigger xxeDosChallenge (timeout path in handleXmlUpload).",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H11",
+      "class": "xxe",
+      "location": "POST /file-upload (routes/fileUpload.ts handleXmlUpload)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T16:07:41Z"
+    }
+  ],
+  "attack_graph_edges": []
+}

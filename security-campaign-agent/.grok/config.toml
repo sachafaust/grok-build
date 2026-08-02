@@ -1,0 +1,11 @@
+# Project config for the security-campaign-agent workspace.
+# MCP servers here are available to any session run from this directory —
+# orchestrator, verifier, and auditor subagents alike.
+
+[mcp_servers.playwright]
+# Microsoft's official, actively-maintained Playwright MCP server — not the
+# @modelcontextprotocol/server-puppeteer example in Grok Build's own docs,
+# which is deprecated ("Package no longer supported") as of this writing.
+# Confirmed runnable: `npx @playwright/mcp@latest --version` -> 0.0.78.
+command = "npx"
+args = ["--yes", "@playwright/mcp@latest", "--headless", "--isolated"]

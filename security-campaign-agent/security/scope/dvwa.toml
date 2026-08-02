@@ -1,0 +1,6 @@
+[campaign]
+target = "dvwa"
+authorized_by = "sacha.faust@gmail.com"
+
+[network]
+allowed_hosts = ["localhost:4280", "127.0.0.1:4280"]

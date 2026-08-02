@@ -1,0 +1,6 @@
+[campaign]
+target = "juice-shop"
+authorized_by = "sacha.faust@gmail.com"
+
+[network]
+allowed_hosts = ["localhost:3000", "127.0.0.1:3000"]

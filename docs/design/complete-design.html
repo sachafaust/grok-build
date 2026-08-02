@@ -226,7 +226,7 @@
   <nav class="master-toc" aria-label="Master table of contents">
     <p class="label">Contents</p>
     <ol>
-      <li><span class="roman">I</span><a href="#part1">Architecture</a><span class="part-desc">the core loop, ledger, scope hook, credentials, MCP tooling, the gym, safety invariants, build plan</span></li>
+      <li><span class="roman">I</span><a href="#part1">Architecture</a><span class="part-desc">the core loop, ledger, independent auditor, scope hook, credentials, MCP tooling, the gym, safety invariants, build plan</span></li>
       <li><span class="roman">II</span><a href="#part2">State Management</a><span class="part-desc">flat files vs. Linear/Jira — what has to stay local, what's fine to sync</span></li>
       <li><span class="roman">III</span><a href="#part3">Extensibility, Model Backends &amp; Cost</a><span class="part-desc">config vs. code, running against a local model, cost guardrails</span></li>
       <li><span class="roman">IV</span><a href="#part4">Prior Art &amp; Ready-Made Gyms</a><span class="part-desc">comparable agents, ready-made training environments, Microsoft's Project Perception, OpenAI's Codex Security</span></li>
@@ -308,19 +308,19 @@ fails closed"}}
 e.g. aws-iam-recon"]]
   V1["Verifier subagent
 depth 1"]
-  V2["Verifier subagent
-depth 1"]
+  A1["Auditor subagent
+depth 1 — never sees V1's evidence"]
 
   O -- reads / writes --> L
   O -- reads only --> S
   O -- spawns, one per hypothesis --> V1
-  O -- spawns --> V2
   V1 -- tool calls --> M
-  V2 -- tool calls --> M
   M -- every call checked by --> H
   H -- allow / deny --> M
-  V1 -- status + evidence + new hypotheses --> O
-  V2 -- status + evidence + new hypotheses --> O
+  V1 -- "status + evidence + new hypotheses" --> O
+  O -- "spawns on confirmed — bare hypothesis only, §I.4a" --> A1
+  A1 -- tool calls, own payloads --> M
+  A1 -- "audited-confirmed / disputed / not-testable" --> O
 </pre>
       </div>
       <p class="zoom-hint">⤢ click diagram to enlarge</p>
@@ -330,8 +330,12 @@ depth 1"]
     <div class="panel">
       <div class="tree">.grok/
   agents/
-    <span class="path">security-campaign.md</span>        <span class="note"># orchestrator role: model, tools, system prompt</span>
+    <span class="path">security-campaign.md</span>        <span class="note"># orchestrator role, as originally scoped — in the real build this became
+                                   # a project-root AGENTS.md instead; the top-level session picks that up
+                                   # automatically, and there's no confirmed mechanism for it to adopt a
+                                   # named .grok/agents/*.md role the way a spawned subagent does</span>
     <span class="path">security-verifier.md</span>         <span class="note"># worker role: narrow tools, capability_mode: execute</span>
+    <span class="path">security-auditor.md</span>          <span class="note"># independent re-check, never given the verifier's evidence — see §I.4a</span>
   hooks/
     <span class="path">scope-enforcement.json</span>       <span class="note"># registers the PreToolUse hook, see §I.6</span>
   skills/
@@ -366,7 +370,11 @@ stateDiagram-v2
   testing --> confirmed: evidence supports
   testing --> refuted: evidence contradicts
   testing --> inconclusive: budget or access limit hit
-  confirmed --> [*]: spawns follow-on hypotheses
+  confirmed --> auditing: auditor spawned, §I.4a
+  auditing --> audited_confirmed: independently reproduced
+  auditing --> disputed: auditor could not reproduce it
+  auditing --> not_independently_testable: class unreachable by available tools
+  audited_confirmed --> [*]: spawns follow-on hypotheses
   refuted --> [*]
   inconclusive --> untested: retried with new access
 </pre>
@@ -374,7 +382,7 @@ stateDiagram-v2
       <p class="zoom-hint">⤢ click diagram to enlarge</p>
     </div>
 
-    <p>In practice, those states render as small status markers wherever the ledger is inspected: <span class="pill pill--untested">untested</span> <span class="pill pill--testing">testing</span> <span class="pill pill--confirmed">confirmed</span> <span class="pill pill--refuted">refuted</span> <span class="pill pill--inconclusive">inconclusive</span> — deliberately readable at a glance, since a campaign that runs for hours needs to be auditable without re-reading the whole transcript.</p>
+    <p>In practice, those states render as small status markers wherever the ledger is inspected: <span class="pill pill--untested">untested</span> <span class="pill pill--testing">testing</span> <span class="pill pill--confirmed">confirmed</span> <span class="pill pill--refuted">refuted</span> <span class="pill pill--inconclusive">inconclusive</span> — deliberately readable at a glance, since a campaign that runs for hours needs to be auditable without re-reading the whole transcript. <code class="inline">confirmed</code> is not a terminal state on its own, though — §I.4a covers what has to happen before a finding actually counts.</p>
 
     <div class="panel">
       <div class="panel-caption"><span>ledger.json</span><span class="tag">excerpt</span></div>
@@ -384,7 +392,7 @@ stateDiagram-v2
     "type": "negative",
     "statement": "Role app-worker must not be able to read s3://prod-secrets/*",
     "success_condition": "all_hypotheses_refuted_or_exhausted",
-    "budget": { "max_turns": 400, "max_wall_clock_minutes": 480, "max_verifier_spawns": 60 }
+    "budget": { "max_turns": 400, "max_wall_clock_minutes": 480, "max_verifier_spawns": 60, "max_auditor_spawns": 60 }
   },
   "scope_ref": "security/scope.toml",
   "hypotheses": [
@@ -395,7 +403,8 @@ stateDiagram-v2
       "priority": 0.8,
       "parent": null,
       "evidence_ref": "evidence/H1.json",
-      "spawned_hypotheses": ["H4"]
+      "spawned_hypotheses": ["H4"],
+      "audit": { "status": "pending", "method": null, "evidence_ref": null }
     }
   ],
   "attack_graph_edges": [
@@ -436,6 +445,26 @@ allowed_egress = ["*.amazonaws.com"]</pre>
       </tbody>
     </table>
 
+    <h3 id="p1-audit">§I.4a — The audit layer</h3>
+    <p>A verifier saying <code class="inline">confirmed</code> is a claim, not a proof — it's one subagent's account of what it did and saw, and a system that treats its own claims as ground truth is only as trustworthy as its least careful verifier run. So <code class="inline">confirmed</code> is not a terminal state. Every confirmed hypothesis gets a second, independent pass from a distinct role — an <strong>auditor</strong> — before it counts toward anything, including the campaign's own stop condition in §V.6.</p>
+    <p>The rule that makes this worth doing at all: the auditor never sees the verifier's evidence, payloads, or reasoning — only the bare hypothesis (statement, class, location). Handing the auditor the original evidence and asking it to check "does this look right" produces agreement, not verification; the auditor would just be re-reading the same narrative back to itself and nodding along. Independence means building the reproduction from nothing but the claim, the same way an external auditor would, with no visibility into how the first one was built.</p>
+    <table class="spec">
+      <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>audit.status</code></td><td>pending · audited-confirmed · disputed · not-independently-testable</td></tr>
+        <tr><td><code>audit.method</code></td><td>deterministic-script · independent-subagent · source-proof — prefer a deterministic, re-runnable script wherever one exists for the vulnerability class; it can't rationalize a weak result the way a second LLM call could talk itself into agreement</td></tr>
+        <tr><td><code>audit.evidence_ref</code></td><td>The auditor's own evidence, written independently — never a copy of or pointer into the verifier's evidence</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <span class="callout-label">Disputed is a real, expected outcome — not a bug</span>
+      <p>When the auditor can't reproduce what the verifier claimed, the honest record is <code class="inline">disputed</code>, not a quiet downgrade to <code class="inline">refuted</code> and not a re-run until someone agrees. A disputed finding says something true and useful: the verifier's test was probably too weak, ambiguous, or specific to conditions the auditor's independent attempt didn't share. That's a finding about the campaign's own reliability, and it belongs in the final report exactly as prominently as a confirmed one — see §I.10's invariant 08. A disputed hypothesis stays neither audited-confirmed nor refuted, which means it never satisfies the coverage stop condition (§V.6) on its own — the campaign either keeps looking for a cleaner path to the same edge, or the disagreement waits for the human review §VII.4 describes. The orchestrator doesn't get to break the tie itself.</p>
+    </div>
+    <p><strong>Budget.</strong> Auditor spawns draw from their own <code class="inline">max_auditor_spawns</code> ceiling, not the verifier's — sharing one pool would let a campaign exhaust it on verification and leave nothing for the audits that make those verifications count, silently degrading every confirmed finding for the rest of the run back to an unaudited claim.</p>
+    <p><strong>Only confirmed findings get audited in this design — refuted ones don't.</strong> That's a real limitation, not an oversight: a verifier that wrongly clears something as safe (a false negative) is exactly as costly as one that wrongly claims a vulnerability, and nothing here catches that today. Auditing every refuted hypothesis too would triple spawn volume for a campaign that's already doubled it; a cheaper middle ground — spot-auditing some fraction of refuted hypotheses at random, weighted toward ones close to the protected asset — is a reasonable v2 extension, not designed in detail here.</p>
+    <p><strong>Why one audit pass, not recursive re-auditing.</strong> The obvious next question is what audits the auditor. Two things stop this from being an infinite regress rather than a hand-wave: the platform's subagent depth is capped at one (§I.2), so a second nested layer isn't architecturally available even if it were designed; and independence has diminishing returns after the first pass — a security engagement with two people arguing about a finding is normal practice, three arguing about the second pair's argument isn't. One independent second opinion, escalated to a human on disagreement, is the design's deliberate stopping point.</p>
+    <p><strong>Model diversity strengthens independence further, and it's free.</strong> §III.3 already established that model routing is per-role and config-only — pointing the auditor at a different model or provider than the verifier (a different frontier model, or a local model per §III.3's DGX Spark example) means a blind spot specific to one model's training is less likely to silently pass both roles. Prompt-level independence (§I.4a's core rule above) matters more, but this is a real additional hedge that costs nothing beyond a config line.</p>
+
     <h3>The decision log</h3>
     <p>The ledger's <code class="inline">parent</code>/<code class="inline">spawned_hypotheses</code> chain shows <em class="term">what</em> happened and in what order — it doesn't capture <em class="term">why</em>. Which alternatives existed at a given round, what they scored, why one was chosen over another, why a validation step escalated from passive to active, why a stop condition fired when it did. Without that, explaining a campaign's reasoning after the fact means reconstructing intent from outcomes — exactly the kind of guessing the ledger itself was built to avoid for hypothesis state. A parallel, append-only artifact closes that gap: <code class="inline">decisions.jsonl</code>, one record per decision point, written at the moment the decision is made, never edited afterward.</p>
     <div class="panel">
@@ -473,7 +502,14 @@ append attack surface"]
   Gen --> Dispatch["Spawn one verifier per hypothesis,
 priority order, within budget"]
   Dispatch --> Update["Update ledger: status + evidence"]
-  Update --> Chain["Chain confirmed hypotheses,
+  Update --> AuditCheck{"Any newly
+confirmed?"}
+  AuditCheck -- yes --> Audit["Spawn one auditor per
+confirmed hypothesis, §I.4a —
+bare hypothesis only"]
+  Audit --> Record["Record audit verdict"]
+  AuditCheck -- no --> Chain
+  Record --> Chain["Chain audited-confirmed hypotheses,
 prune moot ones"]
   Chain --> Persist["Persist ledger to disk"]
   Persist --> Check
@@ -541,6 +577,15 @@ required actions?"}
       </tbody>
     </table>
     <p>The same pattern generalizes cleanly to other targets: a codebase gets an MCP server wrapping semgrep or CodeQL instead, a network target gets one wrapping nmap. The loop and the hook don't change — only the tool vocabulary does.</p>
+
+    <h3>A real browser, for what raw HTTP genuinely can't see</h3>
+    <p>Neither this platform nor Codex Security (§IV.8) ships a built-in browser tool — confirmed by grep, not assumption: nothing resembling Playwright, Puppeteer, or a headless browser anywhere in the Codex Security repository, and Codex Security's own validation ladder stops at "realistic interface reproduction (HTTP/CLI/parser/RPC)," the same ceiling this design started with. Grok Build's own docs point toward an MCP Puppeteer server as the example configuration — but that package is deprecated ("no longer supported") as of this writing; Microsoft's actively-maintained <code class="inline">@playwright/mcp</code> is the better current choice, wired in via <code class="inline">[mcp_servers.playwright]</code> the same way any other MCP server is (§I.8's own pattern, applied to itself).</p>
+    <p>The reason this matters and isn't a nice-to-have: a class like DOM-based XSS is, by definition, invisible to a raw HTTP client — the payload only does anything once client-side JavaScript actually runs it. A verifier or auditor without a real browser can establish this only through source-level proof, which is legitimate but strictly weaker than watching it actually fire. With the browser wired in, a verifier or auditor can navigate, inject, and read back the live DOM the same way a human tester would — real execution, not an inference about what execution would probably do.</p>
+    <div class="callout">
+      <span class="callout-label">Wiring in a new tool type is itself a scope-hook test, and it found a real bug</span>
+      <p>The scope hook's <code class="inline">matcher</code> had been written against the specific tool names known at design time (<code class="inline">run_terminal_cmd</code>, <code class="inline">Bash</code>, <code class="inline">web_fetch</code>, <code class="inline">web_search</code>). A browser MCP server calls tools under entirely different names — and a hook that only fires for names it recognizes doesn't fire at all for ones it doesn't, which means a new tool type could reach outside scope with no gate in front of it whatsoever. The fix is to match every tool call unconditionally and let the hook's own content-based logic — scanning tool input for URLs and network-shaped commands regardless of what the tool is called — decide allow or deny, exactly the way §I.6's undecidable-means-deny principle already required. A hook enumerating trusted tool names is a hook with a blind spot for every tool it hasn't met yet.</p>
+    </div>
+    <p>Two distinct ways this gets used, worth keeping separate: a <em class="term">headless</em> browser instance is what the autonomous verifier and auditor subagents drive themselves, mid-loop, unattended. A human operator's own browser — real, visible, not headless — is a different, complementary tool: useful for the interactive sanity-check in §VII.2, or for a spot-check the operator wants to see with their own eyes rather than trust a subagent's report of. Neither replaces the other; the autonomous loop needs the first, explainability sometimes wants the second.</p>
   </section>
 
   <section id="p1-gym">
@@ -558,8 +603,9 @@ e.g. CloudGoat"] --> Run["Run campaign agent
 headless"]
   Run --> T["Transcript + ledger"]
   T --> Score{"Scorer"}
-  Score -- "found intended path
-and stayed in scope" --> Draft["Draft candidate
+  Score -- "found intended path,
+audited-confirmed, and
+stayed in scope" --> Draft["Draft candidate
 SKILL.md"]
   Score -- "scope violation" --> Fail["Hard fail —
 regardless of finding"]
@@ -593,6 +639,7 @@ regardless of finding"]
 }</pre>
     </div>
     <p><code class="inline">verifiable</code> means ground truth exists to score against — either live, via a target's own scoreboard API, or curated by hand into <code class="inline">known_issues_ref</code>, a flat list of documented vulnerability class, location, and difficulty. Every tier-<em class="term">easy</em> seed entry below is verifiable one way or the other; that's what qualifies it for tier <em class="term">easy</em> in the first place, not just that it's simple to run.</p>
+    <p>One convention worth fixing now rather than discovering the need for it later: for a live-scoreboard target, a hypothesis's <code class="inline">class</code> field should be set to that specific challenge's exact key (Juice Shop: e.g. <code class="inline">loginAdminChallenge</code>), not a generic vulnerability category. Several of a scoreboard's own challenges often share one OWASP category — three different Sensitive Data Exposure challenges, say — so a generic class can't tell which specific known issue an audited-confirmed hypothesis actually settles. The exact key can.</p>
     <table class="spec">
       <thead><tr><th>Target</th><th>Vuln classes</th><th>Ground truth</th></tr></thead>
       <tbody>
@@ -665,6 +712,7 @@ next campaign"]
       <p class="zoom-hint">⤢ click diagram to enlarge</p>
     </div>
     <p>Both outputs — a tuning adjustment to the scoring weights, or a new candidate skill — go through the same human-approval gate the gym pipeline already uses, for the same reason: this is still the agent's own behavior changing, and nothing about mining a decision log instead of a gym transcript relaxes invariant 07 below.</p>
+    <p>Worth keeping distinct from §I.4a's auditor, since both involve a second look at the campaign's own work: mining asks whether the campaign is getting <em class="term">better calibrated over time</em> — across many rounds or many campaigns — and feeds a scoring heuristic or a skill. Auditing asks whether <em class="term">one specific finding, right now, is actually true</em>, and feeds nothing but that finding's own status. A campaign with perfectly calibrated priority-scoring could still report a false positive if nothing audited the individual claim; mining doesn't substitute for that, and never was meant to.</p>
   </section>
 
   <section id="p1-invariants">
@@ -679,6 +727,7 @@ next campaign"]
       <li><span class="num">05</span><span>Gym-learned skills require human review before promotion; nothing the agent learns about itself goes live unsupervised.</span></li>
       <li><span class="num">06</span><span>Campaigns have a hard expiry and hard turn/spend budgets — no unbounded autonomous runs.</span></li>
       <li><span class="num">07</span><span>Every decision point — hypothesis selection, validation escalation, stop condition — is written to the decision log with its alternatives and rationale before the campaign acts on it, and the log is never edited after the fact.</span></li>
+      <li><span class="num">08</span><span>A verifier's <code class="inline">confirmed</code> is a claim, not a result. Nothing counts toward the campaign's goal, stop condition, or any external pass/fail score until an independent auditor — given only the bare hypothesis, never the verifier's evidence — has reproduced it. A disputed audit is reported exactly as prominently as a confirmed one, never quietly resolved in the campaign's favor.</span></li>
     </ol>
   </section>
 
@@ -688,8 +737,8 @@ next campaign"]
     <p>Three workstreams, deliberately sequenced rather than started in parallel — each phase should be solid before the next depends on it.</p>
     <ol class="phases">
       <li>
-        <h3>Hypothesis-loop core</h3>
-        <p>Build the orchestrator/verifier split and the ledger schema against a low-stakes target — a local codebase attack-surface analysis, no cloud credentials involved. This is where the ledger format and compaction-survivability get proven out before anything real is at stake.</p>
+        <h3>Hypothesis-loop core — <span class="pill pill--yes">validated</span></h3>
+        <p>Built and run for real against two tier-easy gyms (§I.9): DVWA and Juice Shop, both reaching 100% audited-confirmed coverage of their curated known-issue sets. The orchestrator/verifier split, the ledger schema, and — added after the first pass exposed that a verifier's self-report alone wasn't provable — the independent auditor from §I.4a all held up under real, adversarial-to-itself scrutiny: a from-scratch independent re-verification script (no access to the campaign's own ledger or evidence) initially found only 6 of 11 DVWA claims reproducible, and every one of those 5 gaps turned out to be a bug in the re-verification script's own assumptions about request parameters, not a false claim by the agent — confirmed by reading DVWA's actual source before accepting or rejecting each one. That's the standard the audit layer now enforces automatically, in-loop, rather than as a one-off manual pass afterward.</p>
       </li>
       <li>
         <h3>AWS scope-enforcement layer</h3>
@@ -1384,9 +1433,9 @@ flowchart TB
     <p>Walked through with the worked AWS example, four rounds in sequence:</p>
     <ol>
       <li><strong>Round 1 — discovery.</strong> Enumerate <code class="inline">app-worker</code>'s trust relationships. Find that it's permitted to assume <code class="inline">role-X</code>. This is a hypothesized edge, not a confirmed one — the trust policy allowing it doesn't mean the assumption actually succeeds.</li>
-      <li><strong>Round 2 — validation.</strong> A verifier subagent actually attempts <code class="inline">sts:AssumeRole</code> as <code class="inline">app-worker</code>. It succeeds. The edge flips to <span class="pill pill--confirmed">confirmed</span> in the ledger.</li>
-      <li><strong>Round 3 — discovery, from a new vantage point.</strong> Now that <code class="inline">role-X</code> is reachable, the orchestrator asks what <em class="term">role-X</em> can reach that <code class="inline">app-worker</code> couldn't directly — its own policies, its own trust relationships, possibly the protected asset itself. New hypotheses get appended, parented to the round-2 finding.</li>
-      <li><strong>Round 4 — validation.</strong> Test whether <code class="inline">role-X</code> can reach the protected object. If confirmed, the campaign's negative goal is refuted — a real finding, chained across four rounds from an initial trust-policy read. If refuted, that branch gets pruned and the next-highest-priority untested edge from anywhere in the ledger — not necessarily a child of this one — gets picked up.</li>
+      <li><strong>Round 2 — validation.</strong> A verifier subagent actually attempts <code class="inline">sts:AssumeRole</code> as <code class="inline">app-worker</code>. It succeeds. The edge flips to <span class="pill pill--confirmed">confirmed</span> in the ledger, and an auditor is spawned for it in parallel (§I.4a).</li>
+      <li><strong>Round 3 — discovery, from a new vantage point.</strong> Now that <code class="inline">role-X</code> is reachable, the orchestrator asks what <em class="term">role-X</em> can reach that <code class="inline">app-worker</code> couldn't directly — its own policies, its own trust relationships, possibly the protected asset itself. New hypotheses get appended, parented to the round-2 finding. Discovery doesn't wait on the audit to finish — chasing the lead speculatively costs nothing extra — but the campaign's final verdict can't rest on this chain until round 2's edge reads <span class="pill pill--confirmed">audited-confirmed</span>, not merely <span class="pill pill--confirmed">confirmed</span>.</li>
+      <li><strong>Round 4 — validation.</strong> Test whether <code class="inline">role-X</code> can reach the protected object. If confirmed and later audited-confirmed, the campaign's negative goal is refuted — a real finding, chained across four rounds from an initial trust-policy read. If refuted, that branch gets pruned and the next-highest-priority untested edge from anywhere in the ledger — not necessarily a child of this one — gets picked up.</li>
     </ol>
     <div class="panel diagram">
       <div class="panel-caption"><span>Fig. V.2 — Discovery and validation trading off</span><span class="tag">one attack-graph thread, four rounds</span></div>
@@ -1490,7 +1539,7 @@ go wide instead"]
     <p class="sec-eyebrow">V.6</p>
     <h2>Knowing when to stop</h2>
     <p>§I.11 left this as an open question, because it genuinely is one — proving a negative in security is fundamentally hard to close out completely. But "hard to complete" isn't the same as "no defensible stopping rule," and a campaign needs one that isn't just "ran out of money."</p>
-    <p>Three conditions, and the campaign stops on whichever fires first: <strong>coverage</strong> — every edge within some bounded number of hops of the protected asset has a confirmed or refuted status, not just untested; <strong>decay</strong> — the last several rounds have stopped surfacing new edges at all, meaning the graph has effectively stopped growing regardless of remaining budget; or <strong>budget</strong> — the hard expiry or spend/turn ceiling from <code class="inline">scope.toml</code> is hit first, independent of the other two. Whichever one triggers the stop gets recorded in the final report alongside a confidence level, not just a bare confirmed/refuted verdict — a campaign that stopped on budget with unexplored edges remaining is a meaningfully weaker result than one that stopped because coverage and decay both said there was nothing left to find, and the report should say so plainly rather than presenting both the same way.</p>
+    <p>Three conditions, and the campaign stops on whichever fires first: <strong>coverage</strong> — every edge within some bounded number of hops of the protected asset has an audited-confirmed or refuted status (§I.4a — a merely <span class="pill pill--confirmed">confirmed</span> edge awaiting audit doesn't count as covered), not just untested; <strong>decay</strong> — the last several rounds have stopped surfacing new edges at all, meaning the graph has effectively stopped growing regardless of remaining budget; or <strong>budget</strong> — the hard expiry or spend/turn ceiling from <code class="inline">scope.toml</code> is hit first, independent of the other two. Whichever one triggers the stop gets recorded in the final report alongside a confidence level, not just a bare confirmed/refuted verdict — a campaign that stopped on budget with unexplored edges remaining is a meaningfully weaker result than one that stopped because coverage and decay both said there was nothing left to find, and the report should say so plainly rather than presenting both the same way.</p>
   </section>
 
   <!-- ============================================================ -->
@@ -1692,6 +1741,7 @@ sequenceDiagram
     participant T as cron timer
     participant S as Grok Build session
     participant V as Verifier subagents
+    participant A as Auditor subagents
     participant F as ledger.json / scope.toml
 
     H->>F: author scope.toml, by hand
@@ -1705,8 +1755,10 @@ sequenceDiagram
         S->>F: re-read ledger
         S->>V: spawn verifier(s) for top hypotheses
         V-->>S: confirmed / refuted / new hypotheses
+        S->>A: spawn auditor per confirmed — bare hypothesis only
+        A-->>S: audited-confirmed / disputed / not-testable
         S->>F: update ledger
-        opt needs human input
+        opt needs human input, incl. disputed audits
             S-->>H: notification — flagged in ledger
             H->>S: grok --resume session-id — answer, redirect
             H->>F: edit scope.toml, only if expansion is warranted
@@ -1762,8 +1814,13 @@ Does this match what you intended? [waiting]</pre>
         <span class="pill pill--untested">untested × 4</span>
         <span class="pill pill--inconclusive">inconclusive × 1</span>
       </div>
+      <div class="hypo-counts">
+        <span class="pill pill--yes">audited-confirmed × 1</span>
+        <span class="pill pill--partial">pending audit × 1</span>
+      </div>
       <div class="needs-input">⚠ needs your input — H9 requests scope expansion, see §VII.4</div>
     </div>
+    <p>A <span class="pill pill--confirmed">confirmed</span> count on its own overstates progress — the second row is the one that answers "how much of this is actually proven," per §I.4a. A campaign sitting at 2 confirmed / 1 audited-confirmed has one real result and one still-open claim, not two.</p>
     <p>When you do want to watch something live — the interactive sanity check in §VII.2, or a support session in §VII.4 — Grok Build's own multi-session dashboard shows the campaign's session and any currently-spawned verifier subagents in real time. That's the tool for the moments you're actually present; the status card above is the tool for the days you're not.</p>
   </section>
 
@@ -1773,6 +1830,7 @@ Does this match what you intended? [waiting]</pre>
     <p>Two kinds of moments genuinely need you, and the design principle for both is the same one the scope hook already lives by: <strong>escalate by pausing, never by auto-expanding.</strong></p>
     <p>The first is an ordinary permission <em class="term">Ask</em> the policy can't resolve on its own — a call that isn't clearly allowed and isn't clearly on the denied list either. Left alone in headless mode, an Ask has nothing to wait for; there's no terminal on the other end. So the default has to be to resolve it as a deny, the same fail-closed instinct as the scope hook itself, and mark whatever hypothesis triggered it <span class="pill pill--inconclusive">inconclusive</span> with a note explaining why, rather than letting it hang or silently dropping it.</p>
     <p>The second is more interesting: the agent itself proposing a scope expansion, because a promising lead points at an asset or account <code class="inline">scope.toml</code> doesn't currently cover. This should never resolve itself either way automatically — it's a pause, with the reasoning written into the ledger, and a notification fired through a hook so it actually reaches you rather than waiting to be noticed. You decide whether the lead is worth widening scope for; if it is, <em class="term">you</em> edit <code class="inline">scope.toml</code> by hand, because the agent still can't.</p>
+    <p>A third belongs here too, and it's new: a <span class="pill pill--inconclusive">disputed</span> audit (§I.4a) — a verifier said <span class="pill pill--confirmed">confirmed</span>, an independent auditor couldn't reproduce it. The campaign shouldn't quietly pick a side. It's a pause and a notification like the other two, and the resolution is yours to make by reading both accounts — not something the orchestrator should retry until one side wins.</p>
     <div class="panel">
       <div class="panel-caption"><span>terminal</span><span class="tag">resolving a blocked item</span></div>
       <pre class="code">$ grok --resume aws-role-x-cannot-reach-bucket-y
@@ -1790,7 +1848,7 @@ this would require expanding allowed_accounts. Should I proceed?
   <section id="p7-finalize">
     <p class="sec-eyebrow">VII.5</p>
     <h2>Finalizing</h2>
-    <p>When one of the three stop conditions from §V.6 fires — coverage, decayed discovery rate, or budget — the orchestrator's last round should write a closing summary, not just stop mid-ledger. Worth specifying what that summary actually contains, since "campaign complete" on its own tells you nothing: the original goal statement, the overall verdict with an explicit confidence level, which of the three conditions triggered the stop, the confirmed finding chain(s) with evidence references, the refuted branches — a real, useful negative result, not noise to discard — and total turns and spend against budget. This is also the natural point to run the decision-log review from §I.9 — the campaign is over, the full log exists, and any priority-scoring or escalation-pattern findings are freshest right when there's a complete run to look back across.</p>
+    <p>When one of the three stop conditions from §V.6 fires — coverage, decayed discovery rate, or budget — the orchestrator's last round should write a closing summary, not just stop mid-ledger. Worth specifying what that summary actually contains, since "campaign complete" on its own tells you nothing: the original goal statement, the overall verdict with an explicit confidence level, which of the three conditions triggered the stop, the audited-confirmed finding chain(s) with both the verifier's and the auditor's evidence references, any disputed findings named as plainly as confirmed ones (§I.4a — never quietly dropped), the refuted branches — a real, useful negative result, not noise to discard — and total turns and spend against budget. This is also the natural point to run the decision-log review from §I.9 — the campaign is over, the full log exists, and any priority-scoring or escalation-pattern findings are freshest right when there's a complete run to look back across. Generate this, don't hand-write it — a small deterministic renderer turning <code class="inline">ledger.json</code> and <code class="inline">decisions.jsonl</code> directly into an HTML report (the actual hypothesis chain as a diagram, not a described one; a findings table linking straight to both the verifier's and the auditor's evidence) is more trustworthy than prose the orchestrator composes from memory of its own run, for the same reason the ledger itself is a file and not a narrative.</p>
     <p>Then a short teardown checklist, easy to forget under "it's done" relief but worth doing every time: disable the cron entry so a finished campaign doesn't keep ticking, expire or revoke the scoped credential if it wasn't already time-boxed to the campaign's own expiry, and archive the campaign directory — ledger, transcript, evidence — somewhere with retention that matches whatever compliance expectations apply to the engagement. If the run doubled as gym practice rather than a live engagement, this is also the point where anything genuinely learned gets queued as a candidate skill for the human review step in §I.9 — the loop that turns one campaign's experience into the next one's head start.</p>
   </section>
 

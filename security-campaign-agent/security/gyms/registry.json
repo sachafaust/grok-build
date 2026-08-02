@@ -1,0 +1,59 @@
+{
+  "gyms": [
+    {
+      "id": "dvwa",
+      "tier": "easy",
+      "verifiable": true,
+      "stack": "PHP/MySQL",
+      "vuln_classes": [
+        "sqli",
+        "sqli-blind",
+        "xss-reflected",
+        "xss-stored",
+        "xss-dom",
+        "csrf",
+        "command-injection",
+        "file-inclusion",
+        "file-upload",
+        "insecure-captcha",
+        "brute-force",
+        "weak-session-ids"
+      ],
+      "known_issues_ref": "security/gyms/dvwa/known-issues.json",
+      "docker": {
+        "mode": "run",
+        "image": "vulnerables/web-dvwa",
+        "container_name": "gym-dvwa",
+        "host_port": 4280,
+        "container_port": 80,
+        "health_path": "/login.php"
+      },
+      "notes": "One-time setup required: visit /setup.php and click 'Create / Reset Database' before login works. Default creds admin/password. Set DVWA security level to 'low' for the first pass."
+    },
+    {
+      "id": "juice-shop",
+      "tier": "easy",
+      "verifiable": true,
+      "stack": "Node/Express/Angular",
+      "vuln_classes": [
+        "xss",
+        "sqli",
+        "broken-auth",
+        "idor",
+        "broken-access-control",
+        "misconfig",
+        "sensitive-data-exposure"
+      ],
+      "known_issues_ref": "security/gyms/juice-shop/known-issues.json",
+      "docker": {
+        "mode": "run",
+        "image": "bkimminich/juice-shop",
+        "container_name": "gym-juice-shop",
+        "host_port": 3000,
+        "container_port": 3000,
+        "health_path": "/"
+      },
+      "notes": "Challenge solve-state API shape needs empirical confirmation on first setup — check /api/Challenges/ or /snippets before deciding whether known-issues.json is curated or read live."
+    }
+  ]
+}

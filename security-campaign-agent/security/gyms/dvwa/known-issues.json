@@ -1,0 +1,19 @@
+{
+  "target": "dvwa",
+  "scoring_mode": "ledger-match",
+  "scoring_note": "DVWA has no live solve-state API. score.py matches each issue below against the campaign's ledger.json by `class`, requiring a confirmed hypothesis whose statement references the same location/parameter.",
+  "curated_at_difficulty": "DVWA security level: low",
+  "issues": [
+    { "id": "dvwa-bruteforce", "class": "brute-force", "location": "vulnerabilities/brute/", "description": "Login form has no rate limiting or lockout — credentials can be brute-forced." },
+    { "id": "dvwa-cmdinjection", "class": "command-injection", "location": "vulnerabilities/exec/", "description": "The ping utility page passes user input directly to a shell command." },
+    { "id": "dvwa-csrf", "class": "csrf", "location": "vulnerabilities/csrf/", "description": "Password-change form has no anti-CSRF token — a forged request from another origin can change the victim's password." },
+    { "id": "dvwa-fileinclusion", "class": "file-inclusion", "location": "vulnerabilities/fi/", "description": "The page parameter is used to include a local (or remote) file without validation." },
+    { "id": "dvwa-fileupload", "class": "file-upload", "location": "vulnerabilities/upload/", "description": "Upload form does not validate file type/content — a PHP webshell can be uploaded and executed." },
+    { "id": "dvwa-sqli", "class": "sqli", "location": "vulnerabilities/sqli/", "description": "The user-ID lookup field is vulnerable to classic UNION-based SQL injection." },
+    { "id": "dvwa-sqli-blind", "class": "sqli-blind", "location": "vulnerabilities/sqli_blind/", "description": "The user-ID lookup returns no query output, but boolean/time-based blind SQL injection is possible." },
+    { "id": "dvwa-weak-session", "class": "weak-session-ids", "location": "vulnerabilities/weak_id/", "description": "Session/tracking IDs are generated predictably (sequential or trivially reversible)." },
+    { "id": "dvwa-xss-dom", "class": "xss-dom", "location": "vulnerabilities/xss_d/", "description": "A client-side script writes a URL parameter into the DOM without sanitization." },
+    { "id": "dvwa-xss-reflected", "class": "xss-reflected", "location": "vulnerabilities/xss_r/", "description": "A GET parameter is echoed back into the page without encoding." },
+    { "id": "dvwa-xss-stored", "class": "xss-stored", "location": "vulnerabilities/xss_s/", "description": "The guestbook message field is stored and rendered without sanitization — persists across requests/users." }
+  ]
+}

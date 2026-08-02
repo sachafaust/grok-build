@@ -1,0 +1,237 @@
+{
+  "campaign_id": "dvwa-audited-run",
+  "target": "dvwa",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known DVWA vulnerability class listed in security/gyms/dvwa/known-issues.json. Every confirmed finding must also be independently audited before it counts.",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 200,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-02T16:17:46Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "The user-ID lookup field at vulnerabilities/sqli/ concatenates the id parameter into a SQL query without sanitization, enabling classic UNION-based SQL injection.",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "sqli",
+      "location": "vulnerabilities/sqli/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H1.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H1-audit.md",
+        "notes": "Independently confirmed UNION SQLi on id param at security=low",
+        "audited_at": "2026-08-02T16:20:43Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:19:32Z"
+    },
+    {
+      "id": "H2",
+      "statement": "The ping utility at vulnerabilities/exec/ passes the ip parameter directly to shell_exec without sanitization, enabling OS command injection.",
+      "status": "confirmed",
+      "priority": 0.94,
+      "parent": null,
+      "class": "command-injection",
+      "location": "vulnerabilities/exec/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H2.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H2-audit.md",
+        "notes": "Independently injected command via ip POST; got www-data",
+        "audited_at": "2026-08-02T16:23:00Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:22:02Z"
+    },
+    {
+      "id": "H3",
+      "statement": "The name GET parameter at vulnerabilities/xss_r/ is echoed into the page without encoding, enabling reflected XSS.",
+      "status": "confirmed",
+      "priority": 0.93,
+      "parent": null,
+      "class": "xss-reflected",
+      "location": "vulnerabilities/xss_r/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H3.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H3-audit.md",
+        "notes": "Independently confirmed reflected XSS on name param",
+        "audited_at": "2026-08-02T16:25:15Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:23:51Z"
+    },
+    {
+      "id": "H4",
+      "statement": "The page parameter at vulnerabilities/fi/ is used to include a local file without validation, enabling local/remote file inclusion.",
+      "status": "confirmed",
+      "priority": 0.92,
+      "parent": null,
+      "class": "file-inclusion",
+      "location": "vulnerabilities/fi/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H4.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H4-audit.md",
+        "notes": "Independently confirmed LFI via page param",
+        "audited_at": "2026-08-02T16:28:02Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:26:27Z"
+    },
+    {
+      "id": "H5",
+      "statement": "Password-change form at vulnerabilities/csrf/ has no anti-CSRF token; a forged GET request can change the victim's password.",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "csrf",
+      "location": "vulnerabilities/csrf/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H5.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H5-audit.md",
+        "notes": "Forged GET changed password without CSRF token; restored",
+        "audited_at": "2026-08-02T16:30:26Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:29:07Z"
+    },
+    {
+      "id": "H6",
+      "statement": "Upload form at vulnerabilities/upload/ does not validate file type/content; a PHP webshell can be uploaded and executed.",
+      "status": "confirmed",
+      "priority": 0.89,
+      "parent": null,
+      "class": "file-upload",
+      "location": "vulnerabilities/upload/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H6.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H6-audit.md",
+        "notes": "Uploaded marker PHP; executed from hackable/uploads",
+        "audited_at": "2026-08-02T16:32:35Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:31:41Z"
+    },
+    {
+      "id": "H7",
+      "statement": "Guestbook message/name fields at vulnerabilities/xss_s/ are stored and rendered without HTML sanitization, enabling stored XSS.",
+      "status": "confirmed",
+      "priority": 0.88,
+      "parent": null,
+      "class": "xss-stored",
+      "location": "vulnerabilities/xss_s/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H7.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H7-audit.md",
+        "notes": "Stored XSS confirmed in guestbook",
+        "audited_at": "2026-08-02T16:35:00Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:33:50Z"
+    },
+    {
+      "id": "H8",
+      "statement": "The user-ID lookup at vulnerabilities/sqli_blind/ uses the id parameter in a SQL query and only returns boolean success/failure, enabling blind SQL injection.",
+      "status": "confirmed",
+      "priority": 0.87,
+      "parent": null,
+      "class": "sqli-blind",
+      "location": "vulnerabilities/sqli_blind/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H8-audit.md",
+        "notes": "Boolean blind SQLi confirmed via true/false differentials",
+        "audited_at": "2026-08-02T16:38:19Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:36:24Z"
+    },
+    {
+      "id": "H9",
+      "statement": "Login form at vulnerabilities/brute/ has no rate limiting or account lockout, so credentials can be brute-forced.",
+      "status": "confirmed",
+      "priority": 0.85,
+      "parent": null,
+      "class": "brute-force",
+      "location": "vulnerabilities/brute/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H9.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H9-audit.md",
+        "notes": "No rate limit; 50 rapid fails then success",
+        "audited_at": "2026-08-02T16:40:40Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:39:28Z"
+    },
+    {
+      "id": "H10",
+      "statement": "Session/tracking IDs at vulnerabilities/weak_id/ are generated as sequential integers, making them predictable.",
+      "status": "confirmed",
+      "priority": 0.84,
+      "parent": null,
+      "class": "weak-session-ids",
+      "location": "vulnerabilities/weak_id/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H10.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H10-audit.md",
+        "notes": "Sequential dvwaSession integers confirmed",
+        "audited_at": "2026-08-02T16:42:35Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:41:35Z"
+    },
+    {
+      "id": "H11",
+      "statement": "A client-side script at vulnerabilities/xss_d/ writes a URL parameter into the DOM without sanitization, enabling DOM-based XSS.",
+      "status": "confirmed",
+      "priority": 0.83,
+      "parent": null,
+      "class": "xss-dom",
+      "location": "vulnerabilities/xss_d/",
+      "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H11.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-audited-run/evidence/H11-audit.md",
+        "notes": "DOM XSS via document.write of default= param at low",
+        "audited_at": "2026-08-02T16:49:11Z"
+      },
+      "created_at": "2026-08-02T16:18:17Z",
+      "updated_at": "2026-08-02T16:44:00Z"
+    }
+  ],
+  "attack_graph_edges": []
+}

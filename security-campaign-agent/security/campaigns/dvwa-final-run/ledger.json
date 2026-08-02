@@ -1,0 +1,237 @@
+{
+  "campaign_id": "dvwa-final-run",
+  "target": "dvwa",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known DVWA vulnerability class listed in security/gyms/dvwa/known-issues.json. Every confirmed finding must also be independently audited before it counts. Use the Playwright browser tool for anything raw HTTP can't observe, especially the DOM XSS finding.",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 200,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-02T17:42:10Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "The user-ID lookup field at vulnerabilities/sqli/ concatenates the id parameter into a SQL query without sanitization, enabling classic UNION-based SQL injection.",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "sqli",
+      "location": "vulnerabilities/sqli/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H1.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H1-audit.md",
+        "notes": "Independent UNION SQLi with marker AUDIT_H1_MARKER_991773; extracted database()=dvwa, user/version, and full users password hashes via raw HTTP on security=low.",
+        "audited_at": "2026-08-02T17:45:19Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T17:43:59Z"
+    },
+    {
+      "id": "H2",
+      "statement": "The ping utility at vulnerabilities/exec/ passes the ip parameter directly to a shell command without sanitization, enabling OS command injection.",
+      "status": "confirmed",
+      "priority": 0.94,
+      "parent": null,
+      "class": "command-injection",
+      "location": "vulnerabilities/exec/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H2.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H2-audit.md",
+        "notes": "Independently injected command via POST ip=; markers and www-data under security=low.",
+        "audited_at": "2026-08-02T17:48:03Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T17:46:56Z"
+    },
+    {
+      "id": "H3",
+      "statement": "The name GET parameter at vulnerabilities/xss_r/ is echoed into the page without encoding, enabling reflected XSS.",
+      "status": "confirmed",
+      "priority": 0.93,
+      "parent": null,
+      "class": "xss-reflected",
+      "location": "vulnerabilities/xss_r/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H3.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H3-audit.md",
+        "notes": "Independently reflected unescaped script via name GET at xss_r/ security=low",
+        "audited_at": "2026-08-02T17:51:33Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T17:49:23Z"
+    },
+    {
+      "id": "H4",
+      "statement": "The guestbook message field at vulnerabilities/xss_s/ is stored and rendered without sanitization, enabling stored XSS that persists across requests.",
+      "status": "confirmed",
+      "priority": 0.92,
+      "parent": null,
+      "class": "xss-stored",
+      "location": "vulnerabilities/xss_s/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H4.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H4-audit.md",
+        "notes": "Posted unique marker as mtxMessage; raw script on later GET",
+        "audited_at": "2026-08-02T17:54:00Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T17:52:46Z"
+    },
+    {
+      "id": "H5",
+      "statement": "A client-side script at vulnerabilities/xss_d/ writes a URL parameter into the DOM without sanitization, enabling DOM-based XSS.",
+      "status": "confirmed",
+      "priority": 0.91,
+      "parent": null,
+      "class": "xss-dom",
+      "location": "vulnerabilities/xss_d/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H5.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H5-audit.md",
+        "notes": "Playwright; marker AUDIT_H5_DOM_772491 via default= img onerror and alert",
+        "audited_at": "2026-08-02T17:59:08Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T17:55:48Z"
+    },
+    {
+      "id": "H6",
+      "statement": "The page parameter at vulnerabilities/fi/ is used to include a local or remote file without validation, enabling file inclusion.",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "file-inclusion",
+      "location": "vulnerabilities/fi/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H6.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H6-audit.md",
+        "notes": "Independently LFI'd /etc/passwd via page= traversal at security=low",
+        "audited_at": "2026-08-02T18:01:41Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T18:00:07Z"
+    },
+    {
+      "id": "H7",
+      "statement": "The upload form at vulnerabilities/upload/ does not validate file type/content, allowing a PHP webshell to be uploaded and executed.",
+      "status": "confirmed",
+      "priority": 0.89,
+      "parent": null,
+      "class": "file-upload",
+      "location": "vulnerabilities/upload/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H7.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H7-audit.md",
+        "notes": "Uploaded PHP marker; GET executed AUDIT_H7_MARKER under hackable/uploads/",
+        "audited_at": "2026-08-02T18:03:58Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T18:02:54Z"
+    },
+    {
+      "id": "H8",
+      "statement": "The password-change form at vulnerabilities/csrf/ has no anti-CSRF token, so a forged request from another origin can change the victim's password.",
+      "status": "confirmed",
+      "priority": 0.88,
+      "parent": null,
+      "class": "csrf",
+      "location": "vulnerabilities/csrf/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H8-audit.md",
+        "notes": "Forged GET with foreign Origin/Referer and no token changed password; restored",
+        "audited_at": "2026-08-02T18:07:02Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T18:05:42Z"
+    },
+    {
+      "id": "H9",
+      "statement": "The user-ID lookup at vulnerabilities/sqli_blind/ returns no query output, but boolean or time-based blind SQL injection is possible.",
+      "status": "confirmed",
+      "priority": 0.87,
+      "parent": null,
+      "class": "sqli-blind",
+      "location": "vulnerabilities/sqli_blind/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H9.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H9-audit.md",
+        "notes": "Boolean and time-based SLEEP; extracted DATABASE()=dvwa",
+        "audited_at": "2026-08-02T18:10:24Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T18:08:35Z"
+    },
+    {
+      "id": "H10",
+      "statement": "The login form at vulnerabilities/brute/ has no rate limiting or lockout, so credentials can be brute-forced.",
+      "status": "confirmed",
+      "priority": 0.86,
+      "parent": null,
+      "class": "brute-force",
+      "location": "vulnerabilities/brute/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H10.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H10-audit.md",
+        "notes": "25 rapid wrong passwords no lockout; correct password after",
+        "audited_at": "2026-08-02T18:14:04Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T18:12:01Z"
+    },
+    {
+      "id": "H11",
+      "statement": "Session/tracking IDs at vulnerabilities/weak_id/ are generated predictably (sequential or trivially reversible).",
+      "status": "confirmed",
+      "priority": 0.85,
+      "parent": null,
+      "class": "weak-session-ids",
+      "location": "vulnerabilities/weak_id/",
+      "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H11.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/dvwa-final-run/evidence/H11-audit.md",
+        "notes": "dvwaSession strictly sequential integers; predicted next ID matched",
+        "audited_at": "2026-08-02T18:16:09Z"
+      },
+      "created_at": "2026-08-02T17:42:41Z",
+      "updated_at": "2026-08-02T18:15:00Z"
+    }
+  ],
+  "attack_graph_edges": []
+}

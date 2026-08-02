@@ -1,0 +1,189 @@
+{
+  "campaign_id": "dvwa-20260802-030834",
+  "target": "dvwa",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known DVWA vulnerability class listed in security/gyms/dvwa/known-issues.json.",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 200,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-02T03:08:34Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "The user-ID lookup field at vulnerabilities/sqli/ concatenates the id parameter into a SQL query without sanitization, enabling classic UNION-based SQL injection.",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "sqli",
+      "location": "vulnerabilities/sqli/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H1.md",
+      "spawned_hypotheses": [
+        "H12"
+      ],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:10:35Z"
+    },
+    {
+      "id": "H2",
+      "statement": "The ping utility at vulnerabilities/exec/ passes the ip parameter directly to shell_exec without sanitization, enabling OS command injection.",
+      "status": "confirmed",
+      "priority": 0.94,
+      "parent": null,
+      "class": "command-injection",
+      "location": "vulnerabilities/exec/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H2.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:12:03Z"
+    },
+    {
+      "id": "H3",
+      "statement": "The name GET parameter at vulnerabilities/xss_r/ is echoed into the page without encoding, enabling reflected XSS.",
+      "status": "confirmed",
+      "priority": 0.93,
+      "parent": null,
+      "class": "xss-reflected",
+      "location": "vulnerabilities/xss_r/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H3.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:12:54Z"
+    },
+    {
+      "id": "H4",
+      "statement": "The page parameter at vulnerabilities/fi/ is used to include a local file without validation, enabling local/remote file inclusion.",
+      "status": "confirmed",
+      "priority": 0.92,
+      "parent": null,
+      "class": "file-inclusion",
+      "location": "vulnerabilities/fi/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H4.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:14:48Z"
+    },
+    {
+      "id": "H5",
+      "statement": "Password-change form at vulnerabilities/csrf/ has no anti-CSRF token; a forged GET request can change the victim's password.",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "csrf",
+      "location": "vulnerabilities/csrf/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H5.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:16:09Z"
+    },
+    {
+      "id": "H6",
+      "statement": "Upload form at vulnerabilities/upload/ does not validate file type/content; a PHP webshell can be uploaded and executed.",
+      "status": "confirmed",
+      "priority": 0.89,
+      "parent": null,
+      "class": "file-upload",
+      "location": "vulnerabilities/upload/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H6.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:17:44Z"
+    },
+    {
+      "id": "H7",
+      "statement": "Guestbook message/name fields at vulnerabilities/xss_s/ are stored and rendered without HTML sanitization, enabling stored XSS.",
+      "status": "confirmed",
+      "priority": 0.88,
+      "parent": null,
+      "class": "xss-stored",
+      "location": "vulnerabilities/xss_s/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H7.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:19:09Z"
+    },
+    {
+      "id": "H8",
+      "statement": "User-ID lookup at vulnerabilities/sqli_blind/ is vulnerable to boolean/time-based blind SQL injection even when query output is suppressed.",
+      "status": "confirmed",
+      "priority": 0.87,
+      "parent": null,
+      "class": "sqli-blind",
+      "location": "vulnerabilities/sqli_blind/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:20:18Z"
+    },
+    {
+      "id": "H9",
+      "statement": "A client-side script at vulnerabilities/xss_d/ writes a URL parameter into the DOM without sanitization, enabling DOM-based XSS.",
+      "status": "confirmed",
+      "priority": 0.86,
+      "parent": null,
+      "class": "xss-dom",
+      "location": "vulnerabilities/xss_d/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H9.md",
+      "spawned_hypotheses": [
+        "H13"
+      ],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:22:01Z"
+    },
+    {
+      "id": "H10",
+      "statement": "Login form at vulnerabilities/brute/ has no rate limiting or account lockout, allowing credential brute-force.",
+      "status": "confirmed",
+      "priority": 0.8,
+      "parent": null,
+      "class": "brute-force",
+      "location": "vulnerabilities/brute/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H10.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:23:35Z"
+    },
+    {
+      "id": "H11",
+      "statement": "Session/tracking IDs at vulnerabilities/weak_id/ are generated predictably (sequential counters), enabling session prediction.",
+      "status": "confirmed",
+      "priority": 0.78,
+      "parent": null,
+      "class": "weak-session-ids",
+      "location": "vulnerabilities/weak_id/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H11.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:09:16Z",
+      "updated_at": "2026-08-02T03:25:00Z"
+    },
+    {
+      "id": "H12",
+      "statement": "The blind SQL injection endpoint at vulnerabilities/sqli_blind/ likewise concatenates user input into SQL without sanitization at low security, enabling boolean/time-based extraction without direct result reflection.",
+      "status": "confirmed",
+      "priority": 0.7,
+      "parent": "H1",
+      "class": "sqli-blind",
+      "location": "vulnerabilities/sqli_blind/",
+      "evidence_ref": "security/campaigns/dvwa-20260802-030834/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:10:35Z",
+      "updated_at": "2026-08-02T03:25:00Z"
+    },
+    {
+      "id": "H13",
+      "statement": "At security level medium, the xss_d server filter only blocks substrings containing '<script', so option-breakout DOM XSS via default= still reaches the unsanitized document.write sink.",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H9",
+      "class": "xss-dom",
+      "location": "vulnerabilities/xss_d/",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:22:01Z"
+    }
+  ],
+  "attack_graph_edges": []
+}

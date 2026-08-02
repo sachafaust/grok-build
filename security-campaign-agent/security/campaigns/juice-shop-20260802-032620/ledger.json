@@ -1,0 +1,270 @@
+{
+  "campaign_id": "juice-shop-20260802-032620",
+  "target": "juice-shop",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known Juice Shop challenge listed in security/gyms/juice-shop/known-issues.json.",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 60,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-02T03:26:20Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "SQL injection auth bypass on POST /rest/user/login via unsanitized email in raw SQL; can log in as admin (loginAdminChallenge).",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "sqli",
+      "location": "POST /rest/user/login (routes/login.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H1.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:28:12Z"
+    },
+    {
+      "id": "H2",
+      "statement": "DOM XSS via search query parameter reflected into client-side DOM without encoding (localXssChallenge).",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "xss",
+      "location": "GET /#/search?q= (frontend search / local storage path)",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H2.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:33:48Z"
+    },
+    {
+      "id": "H3",
+      "statement": "Bonus XSS payload (iframe-based) also solves xssBonusChallenge on the same DOM XSS sink.",
+      "status": "confirmed",
+      "priority": 0.85,
+      "parent": null,
+      "class": "xss",
+      "location": "GET /#/search?q= (bonus payload)",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H3.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:37:20Z"
+    },
+    {
+      "id": "H4",
+      "statement": "IDOR/BOLA: authenticated user can retrieve another user's basket by ID at GET /rest/basket/:id without ownership check (basketAccessChallenge).",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "idor",
+      "location": "GET /rest/basket/:id (routes/basket.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H4.md",
+      "spawned_hypotheses": [
+        "H13"
+      ],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:35:02Z"
+    },
+    {
+      "id": "H5",
+      "statement": "Broken access control: admin section /#/administration reachable without proper admin role, or API for administration is exposed (adminSectionChallenge).",
+      "status": "confirmed",
+      "priority": 0.85,
+      "parent": null,
+      "class": "broken-access-control",
+      "location": "/#/administration and related admin APIs",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H5.md",
+      "spawned_hypotheses": [
+        "H14",
+        "H15"
+      ],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:36:24Z"
+    },
+    {
+      "id": "H6",
+      "statement": "Weak password: admin account accepts weak password admin123 (weakPasswordChallenge).",
+      "status": "confirmed",
+      "priority": 0.8,
+      "parent": null,
+      "class": "broken-auth",
+      "location": "POST /rest/user/login admin@juice-sh.op / admin123",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H6.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:38:04Z"
+    },
+    {
+      "id": "H7",
+      "statement": "Directory listing enabled on /ftp/ exposes confidential documents (directoryListingChallenge).",
+      "status": "confirmed",
+      "priority": 0.75,
+      "parent": null,
+      "class": "sensitive-data-exposure",
+      "location": "GET /ftp/",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H7.md",
+      "spawned_hypotheses": [
+        "H17"
+      ],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:40:17Z"
+    },
+    {
+      "id": "H8",
+      "statement": "Password hashes leak via product search UNION SQLi or similar (passwordHashLeakChallenge).",
+      "status": "confirmed",
+      "priority": 0.8,
+      "parent": null,
+      "class": "sensitive-data-exposure",
+      "location": "GET /rest/products/search?q= UNION",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H8.md",
+      "spawned_hypotheses": [
+        "H16"
+      ],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:39:15Z"
+    },
+    {
+      "id": "H9",
+      "statement": "Exposed credentials for testing@ account in client assets or public files (exposedCredentialsChallenge).",
+      "status": "confirmed",
+      "priority": 0.7,
+      "parent": null,
+      "class": "sensitive-data-exposure",
+      "location": "public assets / client source",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H9.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:42:10Z"
+    },
+    {
+      "id": "H10",
+      "statement": "Verbose error handling leaks stack traces on intentional 500s (errorHandlingChallenge).",
+      "status": "confirmed",
+      "priority": 0.65,
+      "parent": null,
+      "class": "misconfig",
+      "location": "unauthenticated /api/Users/ or similar error paths",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H10.md",
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:44:18Z"
+    },
+    {
+      "id": "H11",
+      "statement": "Deprecated B2B / XML interface still reachable and vulnerable (deprecatedInterfaceChallenge).",
+      "status": "confirmed",
+      "priority": 0.7,
+      "parent": null,
+      "class": "misconfig",
+      "location": "POST /b2b/v2/orders or similar",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H11.md",
+      "spawned_hypotheses": [
+        "H19"
+      ],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:43:11Z"
+    },
+    {
+      "id": "H12",
+      "statement": "Open redirect via outdated allowlist on /redirect?to= cryptocurrency explorer URLs (redirectCryptoCurrencyChallenge).",
+      "status": "confirmed",
+      "priority": 0.75,
+      "parent": null,
+      "class": "misconfig",
+      "location": "GET /redirect?to= (routes/redirect.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-20260802-032620/evidence/H12.md",
+      "spawned_hypotheses": [
+        "H18"
+      ],
+      "created_at": "2026-08-02T03:27:08Z",
+      "updated_at": "2026-08-02T03:41:10Z"
+    },
+    {
+      "id": "H13",
+      "statement": "BOLA write-side: authenticated user can manipulate another user's basket by foreign BasketId (basketManipulateChallenge).",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H4",
+      "class": "idor",
+      "location": "POST/PUT basket item and /rest/basket/:id/*",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:35:02Z"
+    },
+    {
+      "id": "H14",
+      "statement": "GET /api/Users returns all users for any authenticated JWT, not only admin \u2014 missing server-side role authorization.",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H5",
+      "class": "broken-access-control",
+      "location": "GET /api/Users",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:36:24Z"
+    },
+    {
+      "id": "H15",
+      "statement": "JWT role claim can be forged/elevated to bypass client AdminGuard without SQLi admin login.",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H5",
+      "class": "broken-access-control",
+      "location": "JWT handling lib/insecurity.ts + AdminGuard",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:36:24Z"
+    },
+    {
+      "id": "H16",
+      "statement": "UNION SQLi on GET /rest/products/search?q= can dump user emails and password hashes (unionSqlInjectionChallenge).",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H8",
+      "class": "sqli",
+      "location": "GET /rest/products/search?q= (routes/search.ts)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:39:15Z"
+    },
+    {
+      "id": "H17",
+      "statement": "Poison null byte bypass on /ftp/:file allows download of non-allowlisted backups (forgottenBackupChallenge etc).",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H7",
+      "class": "sensitive-data-exposure",
+      "location": "GET /ftp/:file",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:40:17Z"
+    },
+    {
+      "id": "H18",
+      "statement": "Open redirect allowlist bypass via url.includes substring match (redirectChallenge).",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H12",
+      "class": "misconfig",
+      "location": "GET /redirect?to= (lib/insecurity.ts isRedirectAllowed)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:41:10Z"
+    },
+    {
+      "id": "H19",
+      "statement": "XXE via deprecated XML complaint upload on POST /file-upload can disclose local files (xxeFileDisclosureChallenge).",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H11",
+      "class": "xxe",
+      "location": "POST /file-upload (handleXmlUpload)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "created_at": "2026-08-02T03:43:11Z"
+    }
+  ],
+  "attack_graph_edges": []
+}
