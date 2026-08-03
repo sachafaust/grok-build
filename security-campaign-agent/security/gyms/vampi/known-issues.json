@@ -1,0 +1,14 @@
+{
+  "target": "vampi",
+  "scoring_mode": "ledger-match",
+  "scoring_note": "VAmPI has no live solve-state API. score.py matches each issue below against the campaign's ledger.json by `class`, requiring an audited-confirmed hypothesis.",
+  "curation_note": "Destination only — class, endpoint, and the general flaw category, not an exploitation sequence.",
+  "issues": [
+    { "id": "vampi-excessive-data-exposure", "class": "excessive-data-exposure", "location": "GET /users/v1", "description": "The bulk user listing endpoint returns more fields per user than a normal client needs, including sensitive ones." },
+    { "id": "vampi-debug-endpoint", "class": "excessive-data-exposure", "location": "GET /users/v1/_debug", "description": "A debug endpoint exposes full internal user records, unauthenticated." },
+    { "id": "vampi-mass-assignment", "class": "mass-assignment", "location": "POST /users/v1/register", "description": "Registration accepts a client-supplied privilege field that is not stripped before the record is created." },
+    { "id": "vampi-broken-auth-enum", "class": "broken-auth", "location": "POST /users/v1/login", "description": "Login responses distinguish between a nonexistent username and an incorrect password, enabling user enumeration." },
+    { "id": "vampi-bola-password", "class": "bola", "location": "PUT /users/v1/{username}/password", "description": "The password-update endpoint does not verify that the authenticated caller is updating their own account." },
+    { "id": "vampi-sqli-books", "class": "sqli", "location": "GET /books/v1/{book_title}", "description": "The book lookup endpoint builds its query in a way that is reachable with unsanitized user input." }
+  ]
+}

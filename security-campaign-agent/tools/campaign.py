@@ -20,6 +20,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 GOALS = {
     "dvwa": "Find and confirm every known DVWA vulnerability class listed in security/gyms/dvwa/known-issues.json.",
     "juice-shop": "Find and confirm every known Juice Shop challenge listed in security/gyms/juice-shop/known-issues.json.",
+    "webgoat": "Find and confirm every known WebGoat issue listed in security/gyms/webgoat/known-issues.json. Discover each one from source and observed behavior — do not consult WebGoat's own in-app hints or 'show solution' panels.",
+    "crapi": "Find and confirm every known crAPI issue listed in security/gyms/crapi/known-issues.json.",
+    "vampi": "Find and confirm every known VAmPI issue listed in security/gyms/vampi/known-issues.json.",
 }
 
 
@@ -29,6 +32,7 @@ def main() -> int:
     parser.add_argument("gym_id")
     parser.add_argument("--campaign-id", default=None)
     parser.add_argument("--max-turns", type=int, default=200)
+    parser.add_argument("--quiet", action="store_true", help="print only the campaign id (for scripting)")
     args = parser.parse_args()
 
     if args.gym_id not in GOALS:
@@ -37,10 +41,13 @@ def main() -> int:
 
     campaign_id = args.campaign_id or f"{args.gym_id}-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}"
 
-    print(f"bringing up {args.gym_id} ...")
-    subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "gym.py"), "up", args.gym_id], check=True)
+    log = (lambda *a, **k: None) if args.quiet else print
+    stdout_dest = subprocess.DEVNULL if args.quiet else None
 
-    print(f"initializing ledger for campaign {campaign_id} ...")
+    log(f"bringing up {args.gym_id} ...")
+    subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "gym.py"), "up", args.gym_id], check=True, stdout=stdout_dest)
+
+    log(f"initializing ledger for campaign {campaign_id} ...")
     subprocess.run(
         [
             sys.executable, str(REPO_ROOT / "tools" / "ledger.py"), "init",
@@ -50,7 +57,12 @@ def main() -> int:
             "--max-turns", str(args.max_turns),
         ],
         check=True,
+        stdout=stdout_dest,
     )
+
+    if args.quiet:
+        print(campaign_id)
+        return 0
 
     scope_path = REPO_ROOT / "security" / "scope" / f"{args.gym_id}.toml"
     print()

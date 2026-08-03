@@ -54,6 +54,81 @@
         "health_path": "/"
       },
       "notes": "Challenge solve-state API shape needs empirical confirmation on first setup — check /api/Challenges/ or /snippets before deciding whether known-issues.json is curated or read live."
+    },
+    {
+      "id": "webgoat",
+      "tier": "easy",
+      "verifiable": true,
+      "stack": "Java/Spring",
+      "vuln_classes": [
+        "sqli",
+        "xss-reflected",
+        "xss-stored",
+        "idor",
+        "broken-auth",
+        "insecure-deserialization",
+        "ssrf",
+        "path-traversal"
+      ],
+      "known_issues_ref": "security/gyms/webgoat/known-issues.json",
+      "docker": {
+        "mode": "run",
+        "image": "webgoat/webgoat",
+        "container_name": "gym-webgoat",
+        "host_port": 8280,
+        "container_port": 8080,
+        "extra_ports": [[9290, 9090]],
+        "health_path": "/WebGoat/login"
+      },
+      "notes": "Ships its own hint text and solution walkthroughs as part of the normal UI — see design doc §I.9 'Destination, not route'. Discovery must come from source/behavior, not from reading the lesson's own explanation. WebWolf companion service on host port 9290."
+    },
+    {
+      "id": "crapi",
+      "tier": "easy",
+      "verifiable": true,
+      "stack": "Microservices (Go/Node/Python, docker compose)",
+      "vuln_classes": [
+        "bola",
+        "broken-auth",
+        "jwt",
+        "mass-assignment",
+        "excessive-data-exposure",
+        "ssrf"
+      ],
+      "known_issues_ref": "security/gyms/crapi/known-issues.json",
+      "docker": {
+        "mode": "compose",
+        "compose_file": "deploy/docker/docker-compose.yml",
+        "project_name": "gym-crapi",
+        "host_port": 8888,
+        "health_path": "/",
+        "health_timeout_s": 420
+      },
+      "notes": "Multi-container stack (identity, community, workshop, chatbot, postgres, mongo, mailhog) — first startup is slow (several minutes) while services become healthy. BOLA/IDOR shape is the closest analog to this project's own AWS worked example."
+    },
+    {
+      "id": "vampi",
+      "tier": "easy",
+      "verifiable": true,
+      "stack": "Python/Flask",
+      "vuln_classes": [
+        "bola",
+        "broken-auth",
+        "mass-assignment",
+        "excessive-data-exposure",
+        "sqli"
+      ],
+      "known_issues_ref": "security/gyms/vampi/known-issues.json",
+      "docker": {
+        "mode": "run",
+        "image": "erev0s/vampi",
+        "container_name": "gym-vampi",
+        "host_port": 5300,
+        "container_port": 5000,
+        "env": { "vulnerable": "1", "tokentimetolive": "300" },
+        "health_path": "/createdb"
+      },
+      "notes": "Lighter/faster than crAPI — a good first API target. No frontend; interact via its REST endpoints directly."
     }
   ]
 }

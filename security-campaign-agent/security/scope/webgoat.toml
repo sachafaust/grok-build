@@ -1,0 +1,6 @@
+[campaign]
+target = "webgoat"
+authorized_by = "sacha.faust@gmail.com"
+
+[network]
+allowed_hosts = ["localhost:8280", "127.0.0.1:8280", "localhost:9290", "127.0.0.1:9290"]

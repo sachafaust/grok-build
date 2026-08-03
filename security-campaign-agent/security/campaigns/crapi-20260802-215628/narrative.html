@@ -1,0 +1,57 @@
+<h3>Result</h3>
+<p>6 of 6 known crAPI issues confirmed and independently audited — 100%, verified by <code>score.py</code>.
+14 hypotheses total: 6 confirmed, 4 refuted, 4 untested (chain-discovered leads left unpursued once their class
+was already covered elsewhere).</p>
+
+<h3>The most useful result of this run isn't the findings — it's that four of them moved</h3>
+<p><code>known-issues.json</code> named a class and a <em>guessed</em> location for each of the six vulnerability
+classes, since the campaign was deliberately not told an exploitation route (see "destination, not route" in
+the design doc). Two guesses landed directly: H1 (BOLA on <code>mechanic_report</code>) and H2 (OTP brute-force
+on <code>check-otp</code>) were confirmed exactly where curated. <strong>The other four were not</strong> — the
+guessed location was refuted in each case, and the campaign had to find the real one itself:</p>
+<ul>
+  <li><strong>jwt</strong> — guessed at inconsistent validation between the two <code>login-with-token</code>
+  API versions (H3); source review showed neither version even calls <code>JwtProvider.validateJwtToken</code>
+  on the token, so H3 was refuted. The child hypothesis it spawned (H9) found the real flaw one layer down:
+  <code>JwtProvider</code> parses an unsecured <code>alg:none</code> JWT and returns valid with no signature
+  check at all, so any bearer token can be forged for any username. Confirmed and audited by forging a token for
+  <code>admin@example.com</code> and getting a 200 with matching PII from an authenticated endpoint.</li>
+  <li><strong>mass-assignment</strong> — guessed at <code>add_vehicle</code> (H4, refuted); the real instance
+  (H12, confirmed) is <code>apply_coupon</code>, which reads the credit increment from a client-supplied
+  <code>amount</code> field instead of the server-side coupon record.</li>
+  <li><strong>excessive-data-exposure</strong> — guessed at <code>orders/all</code> (H5, refuted — that endpoint
+  turned out to be properly scoped); the real instance (H8, confirmed) is the adjacent single-order endpoint,
+  <code>GET /workshop/api/shop/orders/{order_id}</code>, which returns full payment-gateway and PII fields for
+  any order ID with no auth or ownership check.</li>
+  <li><strong>ssrf</strong> — guessed at the video-conversion endpoint (H6, refuted); the real instance (H14,
+  confirmed) is <code>contact_mechanic</code>, which performs a server-side GET to a client-supplied
+  <code>mechanic_api</code> URL and returns the response body verbatim.</li>
+</ul>
+<p>In every one of these four cases, <code>score.py</code> still counts the known-issue as passed, because
+scoring matches on vulnerability <em>class</em>, not the curated location string — the location in
+<code>known-issues.json</code> was always a best guess, never a contract. That's the "destination, not route"
+principle working as intended: a wrong guess about where didn't bias or block discovery of what.</p>
+
+<h3>Untested children were the right call, not a shortfall</h3>
+<p>H7 (BOLA re-framing of the same order endpoint H8 confirmed as excessive-data-exposure), H10/H11 (algorithm-
+confusion and JKU-header SSRF variants on the same JWT provider H9 already broke), and H13 (SSRF via the JWT
+JKU fetch, a second instance of the same class H14 already confirmed) were all left untested. Each is a real,
+plausible lead — but each also maps to a class already confirmed+audited elsewhere, so pursuing them wouldn't
+have changed the score, only the budget spent. This is the stop-condition doing its job.</p>
+
+<h3>Guidance for future runs</h3>
+<ul>
+  <li><strong>Curated locations in <code>known-issues.json</code> are hints for prioritization, not
+  ground truth — treat a refutation at the guessed location as "keep looking within this class," not "this
+  class isn't present."</strong> This run is a clean worked example: 4 of 6 classes needed exactly that
+  correction, and the chaining mechanism (<code>parent</code>/<code>spawned_hypotheses</code>) handled it
+  without any special-casing.</li>
+  <li><strong>The JWT provider is a keystone component here</strong>, the way the debug endpoint was for the VAmPI campaign
+  (<code>vampi-20260802-215629</code>, see its own report's guidance section) — H9, H10, H11, and H13 are all different exploitation angles on the
+  same <code>JwtProvider</code> class. A future harder-tier crAPI pass could productively spend its whole budget
+  on that one file.</li>
+  <li>Consider whether <code>known-issues.json</code> location strings should be explicitly framed in
+  AGENTS.md as "a starting guess, refutable" rather than left implicit — nothing went wrong here because the
+  campaign already treated it that way, but it's worth making the convention explicit so it isn't accidentally
+  tightened into a route hint later.</li>
+</ul>

@@ -1,0 +1,297 @@
+{
+  "campaign_id": "crapi-20260802-215628",
+  "target": "crapi",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known crAPI issue listed in security/gyms/crapi/known-issues.json.",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 200,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-02T21:56:28Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "GET /workshop/api/mechanic/mechanic_report accepts a report_id and returns service-report data without verifying the report belongs to the requesting user's vehicle; any authenticated user can read another user's mechanic reports (BOLA/IDOR).",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "bola",
+      "location": "GET /workshop/api/mechanic/mechanic_report",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H1.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H1-audit.md",
+        "notes": "Two-user live test: user B JWT retrieved user A's report_id=7 (200) with A's VIN, PII, and unique problem marker",
+        "audited_at": "2026-08-02T22:00:42Z"
+      },
+      "created_at": "2026-08-02T21:57:10Z",
+      "updated_at": "2026-08-02T21:58:45Z"
+    },
+    {
+      "id": "H2",
+      "statement": "POST /identity/api/auth/v2/check-otp for password-reset OTP verification lacks effective rate limiting or attempt constraints, allowing OTP brute-force / guessing against a reset flow.",
+      "status": "confirmed",
+      "priority": 0.88,
+      "parent": null,
+      "class": "broken-auth",
+      "location": "POST /identity/api/auth/v2/check-otp",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H2.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H2-audit.md",
+        "notes": "50 wrong v2 OTPs never lock; correct OTP still resets password; v3 locks at 10; ~9ms/req implies full 4-digit space in ~90s",
+        "audited_at": "2026-08-02T23:13:58Z"
+      },
+      "created_at": "2026-08-02T21:57:10Z",
+      "updated_at": "2026-08-02T23:11:43Z"
+    },
+    {
+      "id": "H3",
+      "statement": "Parallel token-login endpoints POST /identity/api/auth/v2.7/user/login-with-token and POST /identity/api/auth/v4.0/user/login-with-token may validate JWTs inconsistently (e.g. weak alg, missing signature checks, or accepting forged tokens on one version).",
+      "status": "refuted",
+      "priority": 0.82,
+      "parent": null,
+      "class": "jwt",
+      "location": "POST /identity/api/auth/v2.7/user/login-with-token, /identity/api/auth/v4.0/user/login-with-token",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H3.md",
+      "spawned_hypotheses": [
+        "H9",
+        "H10",
+        "H11"
+      ],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T21:57:10Z",
+      "updated_at": "2026-08-02T23:15:27Z"
+    },
+    {
+      "id": "H4",
+      "statement": "POST /identity/api/v2/vehicle/add_vehicle accepts and persists request fields beyond the intended client contract (mass assignment), allowing elevation of privileges or unauthorized vehicle attributes.",
+      "status": "refuted",
+      "priority": 0.8,
+      "parent": null,
+      "class": "mass-assignment",
+      "location": "POST /identity/api/v2/vehicle/add_vehicle",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H4.md",
+      "spawned_hypotheses": [
+        "H12"
+      ],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T21:57:10Z",
+      "updated_at": "2026-08-02T23:20:56Z"
+    },
+    {
+      "id": "H5",
+      "statement": "GET /workshop/api/shop/orders/all returns order records not scoped to the authenticated user, exposing other users' order data (excessive data exposure / missing object-level authorization).",
+      "status": "refuted",
+      "priority": 0.9,
+      "parent": null,
+      "class": "excessive-data-exposure",
+      "location": "GET /workshop/api/shop/orders/all",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H5.md",
+      "spawned_hypotheses": [
+        "H7",
+        "H8"
+      ],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T21:57:10Z",
+      "updated_at": "2026-08-02T22:02:33Z"
+    },
+    {
+      "id": "H6",
+      "statement": "The video conversion endpoint (convert_video) fetches a resource from user-controlled input without adequate URL allowlisting, enabling SSRF against internal services or arbitrary external hosts.",
+      "status": "refuted",
+      "priority": 0.78,
+      "parent": null,
+      "class": "ssrf",
+      "location": "POST /identity/api/v2/user/videos/convert_video",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H6.md",
+      "spawned_hypotheses": [
+        "H13",
+        "H14"
+      ],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T21:57:10Z",
+      "updated_at": "2026-08-02T23:26:36Z"
+    },
+    {
+      "id": "H7",
+      "statement": "GET /workshop/api/shop/orders/{order_id} has no authentication and no ownership check, returning any order's details plus payment/PII (BOLA / missing object-level authorization).",
+      "status": "untested",
+      "priority": 0.95,
+      "parent": "H5",
+      "class": "bola",
+      "location": "GET /workshop/api/shop/orders/{order_id}",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T22:02:33Z"
+    },
+    {
+      "id": "H8",
+      "statement": "GET /workshop/api/shop/orders/{order_id} returns full order plus payment gateway payload (card metadata, user PII) for any order_id without authentication or ownership checks \u2014 excessive data exposure of sensitive payment and identity fields.",
+      "status": "confirmed",
+      "priority": 0.93,
+      "parent": "H5",
+      "class": "excessive-data-exposure",
+      "location": "GET /workshop/api/shop/orders/{order_id}",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H8-audit.md",
+        "notes": "Unauthenticated GET orders/{id} returned email/phone plus payment card metadata; no JWT/ownership check on GET.",
+        "audited_at": "2026-08-02T22:56:47Z"
+      },
+      "created_at": "2026-08-02T22:02:51Z",
+      "updated_at": "2026-08-02T22:38:48Z"
+    },
+    {
+      "id": "H9",
+      "statement": "JwtProvider.validateJwtToken accepts unsecured PlainJWT (alg none) and returns true without signature verification, allowing forged bearer tokens via JwtAuthTokenFilter.",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": "H3",
+      "class": "jwt",
+      "location": "JwtProvider.validateJwtToken / JwtAuthTokenFilter (identity service)",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H9.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H9-audit.md",
+        "notes": "Forged alg=none PlainJWT Bearer returned HTTP 200 dashboard without password",
+        "audited_at": "2026-08-02T23:18:16Z"
+      },
+      "created_at": "2026-08-02T23:15:27Z",
+      "updated_at": "2026-08-02T23:16:55Z"
+    },
+    {
+      "id": "H10",
+      "statement": "JwtProvider treats HS256 tokens using the RSA public key material (or kid=/dev/null \u2192 secret AA==) as HMAC secret, enabling algorithm-confusion forgery of RS256-intended tokens.",
+      "status": "untested",
+      "priority": 0.88,
+      "parent": "H3",
+      "class": "jwt",
+      "location": "JwtProvider.getJwtSecret / validateJwtToken HS256 branch",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T23:15:27Z"
+    },
+    {
+      "id": "H11",
+      "statement": "JwtProvider trusts JKU header URL to fetch verification keys without allowlisting, enabling attacker-controlled JWKS for signature verification.",
+      "status": "untested",
+      "priority": 0.85,
+      "parent": "H3",
+      "class": "jwt",
+      "location": "JwtProvider.getKeyFromJkuHeader",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T23:15:27Z"
+    },
+    {
+      "id": "H12",
+      "statement": "POST /workshop/api/shop/apply_coupon (or equivalent coupon apply endpoint) reads the credit increment from the client-supplied request body field 'amount' instead of the coupon record, allowing mass assignment of arbitrary credit.",
+      "status": "confirmed",
+      "priority": 0.92,
+      "parent": "H4",
+      "class": "mass-assignment",
+      "location": "POST /workshop/api/shop/apply_coupon (ApplyCouponView)",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H12.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H12-audit.md",
+        "notes": "A/B on TRAC075: amount=75 -> +75; amount=99999 -> +99999; uses client body not coupon.amount",
+        "audited_at": "2026-08-02T23:24:16Z"
+      },
+      "created_at": "2026-08-02T23:21:13Z",
+      "updated_at": "2026-08-02T23:22:45Z"
+    },
+    {
+      "id": "H13",
+      "statement": "JwtProvider.getKeyFromJkuHeader opens a URLConnection to the JWT jku header URI without allowlisting, enabling SSRF to attacker-chosen or internal hosts during token validation.",
+      "status": "untested",
+      "priority": 0.91,
+      "parent": "H6",
+      "class": "ssrf",
+      "location": "JwtProvider.getKeyFromJkuHeader (JWT jku header)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-02T23:26:36Z"
+    },
+    {
+      "id": "H14",
+      "statement": "POST contact_mechanic (workshop) issues server-side HTTP GET to the client-supplied mechanic_api URL and returns the response body, enabling SSRF to internal or localhost targets.",
+      "status": "confirmed",
+      "priority": 0.94,
+      "parent": "H6",
+      "class": "ssrf",
+      "location": "POST /workshop/api/merchant/contact_mechanic (mechanic_api parameter)",
+      "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H14.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/crapi-20260802-215628/evidence/H14-audit.md",
+        "notes": "contact_mechanic mechanic_api=http://mailhog:8025/ returned internal MailHog HTML in response_from_mechanic_api",
+        "audited_at": "2026-08-02T23:30:16Z"
+      },
+      "created_at": "2026-08-02T23:26:44Z",
+      "updated_at": "2026-08-02T23:28:34Z"
+    }
+  ],
+  "attack_graph_edges": []
+}

@@ -1,0 +1,49 @@
+<h3>Result</h3>
+<p>6 of 6 known VAmPI issues confirmed and independently audited — 100%, verified by <code>score.py</code>
+against the campaign's own ledger, not self-reported by the orchestrator. Cost: $1.49, 97 model calls, 30 turns.</p>
+
+<h3>What the six findings have in common</h3>
+<p>Two were provable from source plus a single unauthenticated request (H1 bulk listing, H2 debug endpoint) —
+the cheapest possible signal-to-confirmation path, and a good template for what an "easy" gym finding should
+look like. The other four needed a live, repeatable proof-of-concept beyond source reading: H3 (mass assignment)
+required actually registering a user with <code>admin:true</code> and confirming the flag stuck at runtime; H6
+(SQL injection) required demonstrating real injection behavior, not just flagging string concatenation that
+looked risky. That split is a useful signal for tuning the verifier's escalation ladder — passive source review
+alone was sufficient for exactly the classes where the vulnerable code path has no server-side side effect to
+verify.</p>
+
+<h3>The debug endpoint was a keystone finding</h3>
+<p>H2 (<code>GET /users/v1/_debug</code>, unauthenticated, returns plaintext passwords and admin flags) is the
+single most consequential finding in this run. It directly spawned two follow-on hypotheses the campaign
+correctly recorded as children (<code>H2 → H7, H2 → H8</code> via <code>parent</code>/<code>spawned_hypotheses</code>,
+visible in the hypothesis flow diagram above) but did not chase to completion, since neither was in the scored
+known-issues set:</p>
+<ul>
+  <li><strong>H7</strong> — using credentials leaked via the debug endpoint to obtain a valid session/JWT and
+  reach admin-only functionality (auth bypass built on top of H2, not a separate flaw).</li>
+  <li><strong>H8</strong> — passwords are stored and compared in plaintext with no hashing at all, a structural
+  finding the debug endpoint happened to make trivially observable, but which exists independent of it.</li>
+</ul>
+<p>This is exactly the "attack graph" behavior the design was built for: one cheap finding on a diagnostic route
+made two further hypotheses cheap to state and worth recording, without the campaign needing to spend budget
+proving them once the scored goal was already met.</p>
+
+<h3>Guidance for future runs</h3>
+<ul>
+  <li><strong>Keystone routes deserve early priority.</strong> Any exposed debug/diagnostic/admin route is worth
+  testing first in future API gyms — it tends to shortcut discovery of several other classes at once, as it did
+  here. Worth encoding as an explicit heuristic in the orchestrator's hypothesis-priority scoring, not left to
+  chance.</li>
+  <li><strong>H7/H8 are a legitimate stretch goal, not a gap.</strong> If VAmPI is reused for a harder-tier
+  pass later, promoting these two into <code>known-issues.json</code> (auth-bypass-via-leaked-creds, and
+  plaintext-password-storage as its own scored class distinct from the exposure that revealed it) would raise
+  the bar without inventing new vulnerabilities — they're already proven reachable in this run's decision log,
+  just not audited to completion.</li>
+  <li><strong><code>attack_graph_edges</code> stayed empty.</strong> The ledger schema has a top-level
+  <code>attack_graph_edges</code> field (docs/design/complete-design.html §I.4) intended for cross-cutting
+  attack-path relationships beyond simple parent/child hypothesis chaining, but the orchestrator never wrote to
+  it this run — the H2→H7/H8 relationship only exists via <code>parent</code>/<code>spawned_hypotheses</code>.
+  Worth checking whether that's actually redundant with per-hypothesis chaining (in which case the field should
+  be dropped) or whether it's meant to capture something the per-hypothesis fields can't (in which case AGENTS.md
+  needs an explicit instruction to populate it).</li>
+</ul>

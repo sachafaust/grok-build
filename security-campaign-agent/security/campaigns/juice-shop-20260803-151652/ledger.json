@@ -1,0 +1,413 @@
+{
+  "campaign_id": "juice-shop-20260803-151652",
+  "target": "juice-shop",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known Juice Shop challenge listed in security/gyms/juice-shop/known-issues.json.",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 200,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-03T15:16:52Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "Login endpoint concatenates email/password into a raw SQL string, allowing SQL injection auth bypass to the admin account.",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "loginAdminChallenge",
+      "location": "POST /rest/user/login (routes/login.ts sequelize.query string concat)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H1.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H1-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:20:40Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:19:19Z"
+    },
+    {
+      "id": "H2",
+      "statement": "FTP directory listing is enabled and confidential files (e.g. acquisitions.md) are downloadable via /ftp without auth.",
+      "status": "confirmed",
+      "priority": 0.94,
+      "parent": null,
+      "class": "directoryListingChallenge",
+      "location": "GET /ftp/ and GET /ftp/:file (server.ts serveIndex + routes/fileServer.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H2.md",
+      "spawned_hypotheses": [
+        "H13",
+        "H14",
+        "H15"
+      ],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H2-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:23:35Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:22:41Z"
+    },
+    {
+      "id": "H3",
+      "statement": "Search query parameter is bound with bypassSecurityTrustHtml into innerHTML, enabling DOM XSS via the search box.",
+      "status": "confirmed",
+      "priority": 0.93,
+      "parent": null,
+      "class": "localXssChallenge",
+      "location": "GET /#/search?q= (frontend search-result.component.ts searchValue)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H3.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H3-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:26:36Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:24:45Z"
+    },
+    {
+      "id": "H4",
+      "statement": "Basket retrieval by numeric ID does not enforce ownership, enabling IDOR to view another user's shopping basket.",
+      "status": "confirmed",
+      "priority": 0.92,
+      "parent": null,
+      "class": "basketAccessChallenge",
+      "location": "GET /rest/basket/:id (routes/basket.ts retrieveBasket)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H4.md",
+      "spawned_hypotheses": [
+        "H16"
+      ],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H4-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:29:08Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:28:05Z"
+    },
+    {
+      "id": "H5",
+      "statement": "Same search DOM sink accepts a richer bonus XSS payload (iframe/media) beyond a simple script alert.",
+      "status": "confirmed",
+      "priority": 0.88,
+      "parent": null,
+      "class": "xssBonusChallenge",
+      "location": "GET /#/search?q= (frontend search-result.component.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H5.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H5-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:33:52Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:31:50Z"
+    },
+    {
+      "id": "H6",
+      "statement": "Admin application section is reachable by a non-admin or via client-side route/guard bypass (broken access control).",
+      "status": "confirmed",
+      "priority": 0.87,
+      "parent": null,
+      "class": "adminSectionChallenge",
+      "location": "/#/administration and related admin assets",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H6.md",
+      "spawned_hypotheses": [
+        "H17",
+        "H18"
+      ],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H6-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:38:54Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:36:17Z"
+    },
+    {
+      "id": "H7",
+      "statement": "Open redirect at /redirect?to= has an outdated/incomplete allowlist that can be abused for cryptocurrency-related destinations.",
+      "status": "confirmed",
+      "priority": 0.86,
+      "parent": null,
+      "class": "redirectCryptoCurrencyChallenge",
+      "location": "GET /redirect?to= (routes/redirect.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H7.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H7-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:40:58Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:39:51Z"
+    },
+    {
+      "id": "H8",
+      "statement": "Default or weak admin password is accepted for the admin account (broken authentication / password strength).",
+      "status": "confirmed",
+      "priority": 0.85,
+      "parent": null,
+      "class": "weakPasswordChallenge",
+      "location": "POST /rest/user/login admin@juice-sh.op",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H8-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:42:43Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:41:48Z"
+    },
+    {
+      "id": "H9",
+      "statement": "User password hash is leaked through an API response that should not include the password field.",
+      "status": "confirmed",
+      "priority": 0.84,
+      "parent": null,
+      "class": "passwordHashLeakChallenge",
+      "location": "GET /rest/user/whoami or related user endpoints (routes/currentUser.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H9.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H9-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:44:17Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:43:25Z"
+    },
+    {
+      "id": "H10",
+      "statement": "Error handling exposes stack traces or sensitive error details for non-401 failures (security misconfiguration).",
+      "status": "confirmed",
+      "priority": 0.83,
+      "parent": null,
+      "class": "errorHandlingChallenge",
+      "location": "Error middleware (routes/verify.ts errorHandlingChallenge)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H10.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H10-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:46:24Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:45:27Z"
+    },
+    {
+      "id": "H11",
+      "statement": "Deprecated file-upload interface still accepts XML/YAML uploads that should have been retired (security misconfiguration).",
+      "status": "confirmed",
+      "priority": 0.8,
+      "parent": null,
+      "class": "deprecatedInterfaceChallenge",
+      "location": "POST file upload / complaint upload (routes/fileUpload.ts)",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H11.md",
+      "spawned_hypotheses": [
+        "H19",
+        "H20"
+      ],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H11-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:48:21Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:47:21Z"
+    },
+    {
+      "id": "H12",
+      "statement": "Test/default credentials are exposed in client assets or config and can log in a real account.",
+      "status": "confirmed",
+      "priority": 0.78,
+      "parent": null,
+      "class": "exposedCredentialsChallenge",
+      "location": "Client-side source/assets + POST /rest/user/login",
+      "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H12.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/juice-shop-20260803-151652/evidence/H12-audit.md",
+        "notes": null,
+        "audited_at": "2026-08-03T15:52:04Z"
+      },
+      "created_at": "2026-08-03T15:18:02Z",
+      "updated_at": "2026-08-03T15:50:05Z"
+    },
+    {
+      "id": "H13",
+      "statement": "Restricted FTP files (.bak, .yml, .gg) blocked by extension allowlist can be downloaded via poison null byte path tricks on GET /ftp/:file",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H2",
+      "class": "nullByteChallenge",
+      "location": "GET /ftp/:file (routes/fileServer.ts cutOffPoisonNullByte + endsWithAllowlistedFileType)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-03T15:22:41Z"
+    },
+    {
+      "id": "H14",
+      "statement": "Encryption keys directory is browsable without auth via serveIndex on /encryptionkeys",
+      "status": "untested",
+      "priority": 0.45,
+      "parent": "H2",
+      "class": "crypto",
+      "location": "GET /encryptionkeys (server.ts serveIndex + serveKeyFiles)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-03T15:22:41Z"
+    },
+    {
+      "id": "H15",
+      "statement": "Access logs are disclosed via directory listing and file download on /support/logs without proper access control",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H2",
+      "class": "accessLogDisclosureChallenge",
+      "location": "GET /support/logs and GET /support/logs/:file (server.ts)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-03T15:22:41Z"
+    },
+    {
+      "id": "H16",
+      "statement": "POST/PUT on basket items accepts an arbitrary BasketId, allowing a user to add or manipulate items in another user's basket (write-side IDOR).",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H4",
+      "class": "basketManipulateChallenge",
+      "location": "POST /api/BasketItems (routes/basketItems.ts)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-03T15:28:05Z"
+    },
+    {
+      "id": "H17",
+      "statement": "GET /api/Users returns the full user directory (emails, roles) for any authenticated non-admin principal; server enforces login but not admin role.",
+      "status": "untested",
+      "priority": 0.52,
+      "parent": "H6",
+      "class": "broken-access-control",
+      "location": "GET /api/Users (server.ts isAuthorized without role check)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-03T15:36:17Z"
+    },
+    {
+      "id": "H18",
+      "statement": "Authenticated admin can delete customer feedback from the administration section (five-star / feedback moderation abuse).",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H6",
+      "class": "fiveStarFeedbackChallenge",
+      "location": "/#/administration feedback delete via FeedbackService.del",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-03T15:36:17Z"
+    },
+    {
+      "id": "H19",
+      "statement": "XML complaint uploads on POST /file-upload are parsed with an XXE-capable parser that can disclose local files (e.g. /etc/passwd).",
+      "status": "untested",
+      "priority": 0.55,
+      "parent": "H11",
+      "class": "xxeFileDisclosureChallenge",
+      "location": "POST /file-upload handleXmlUpload (routes/fileUpload.ts)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-03T15:47:21Z"
+    },
+    {
+      "id": "H20",
+      "statement": "YAML complaint uploads on POST /file-upload use yaml.load without safe-load restrictions and can be abused for resource exhaustion (YAML bomb).",
+      "status": "untested",
+      "priority": 0.5,
+      "parent": "H11",
+      "class": "yamlBombChallenge",
+      "location": "POST /file-upload handleYamlUpload (routes/fileUpload.ts)",
+      "evidence_ref": null,
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "pending",
+        "method": null,
+        "evidence_ref": null,
+        "notes": null
+      },
+      "created_at": "2026-08-03T15:47:21Z"
+    }
+  ],
+  "attack_graph_edges": []
+}

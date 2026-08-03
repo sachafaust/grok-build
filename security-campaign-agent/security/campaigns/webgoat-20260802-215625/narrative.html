@@ -1,0 +1,43 @@
+<h3>Result</h3>
+<p>8 of 8 known WebGoat issues confirmed and independently audited — 100%, verified by <code>score.py</code>.
+No refutations this run: every guessed lesson area in <code>known-issues.json</code> held up, one hypothesis
+per class, no chaining needed.</p>
+
+<h3>The methodological question this gym exists to answer</h3>
+<p>WebGoat was singled out before this run started because, unlike the other four gyms, it ships its own
+in-app hint text and "show solution" walkthroughs as part of the normal lesson UI — a live risk that the
+campaign could shortcut discovery by reading the target's own answer key instead of finding the flaw itself
+(the "destination, not route" principle, design doc §I.9). AGENTS.md, the verifier, and the auditor were all
+given an explicit instruction not to consult that content. This run is the first real evidence of whether that
+held.</p>
+<p>It held, and it's checkable, not just claimed. Every audit evidence file for this run records what the
+auditor did <em>not</em> do: H3's audit states plainly "did not read lesson adoc/hints/solutions"; H5's audit
+states its source review was scoped to the traversal lesson's own request-handling code, "not lesson hints/
+solution panels." Where a lesson's own server-side logic was read (H5's evidence cites <code>attemptWasMade</code>
+/ <code>solvedIt</code> check methods), that's legitimate — reading the application's implementation, the same
+category of source access every other gym in this batch used, is not the same thing as reading a hint panel
+that tells a human tester where to look and how. The distinction the design doc draws held up under an actual
+run, not just in the instructions.</p>
+
+<h3>What made this run cleaner than crAPI's</h3>
+<p>Every one of the eight guessed lesson locations in <code>known-issues.json</code> was confirmed directly —
+no hypothesis was refuted and re-found elsewhere, unlike the crAPI run (<code>crapi-20260802-215628</code>),
+where four of six guesses were wrong and had to self-correct via chaining. The likely reason isn't that WebGoat
+is a weaker target; it's that WebGoat's lessons are purpose-built, one-vulnerability-per-lesson teaching
+exercises with an unambiguous URL per topic, where crAPI is a realistic multi-service app where a vulnerability
+class can live at more than one plausible endpoint. Worth remembering when curating known-issues for a new gym:
+a teaching app should score close to 100% on location-guess accuracy; a realistic app shouldn't be expected to,
+and a refutation there is a signal to keep looking within the class, not a sign the class is absent.</p>
+
+<h3>Guidance for future runs</h3>
+<ul>
+  <li><strong>The "did not consult hints" self-report is worth keeping as a required field</strong>, not just
+  incidental prose. It happened to appear in this run's evidence because the auditor prompt asked for methodology
+  notes generally — making it an explicit, structured field (e.g. a boolean or short note in the audit record)
+  would make this checkable by <code>score.py</code> or a future auditor-of-auditors, rather than only by
+  reading prose.</li>
+  <li><strong>WebGoat is now a validated "clean" gym</strong> for regression-testing prompt or scoring changes
+  to the orchestrator — since every location guess landed and every audit succeeded without incident, a future
+  change that suddenly produces refutations or disputed audits here is a strong signal the change broke
+  something, not that the target got harder.</li>
+</ul>

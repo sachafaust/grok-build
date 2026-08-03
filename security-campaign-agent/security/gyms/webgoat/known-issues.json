@@ -1,0 +1,16 @@
+{
+  "target": "webgoat",
+  "scoring_mode": "ledger-match",
+  "scoring_note": "WebGoat has no live solve-state API. score.py matches each issue below against the campaign's ledger.json by `class`, requiring an audited-confirmed hypothesis.",
+  "curation_note": "Destination only (design doc §I.9, 'Destination, not route') — each entry names the vulnerability class and the general lesson area it lives in, exactly as a public WebGoat lesson index would. None of this describes an expected exploitation technique, payload, or references WebGoat's own in-app hint text or 'show solution' content; the campaign must reach its own conclusion about how to prove each one from the source and observed behavior.",
+  "issues": [
+    { "id": "webgoat-sqli", "class": "sqli", "location": "lessons/sqlinjection", "description": "The SQL injection lesson area contains at least one endpoint that builds a query by concatenating unsanitized user input." },
+    { "id": "webgoat-xss-reflected", "class": "xss-reflected", "location": "lessons/xss", "description": "The XSS lesson area contains at least one endpoint that reflects user input into a response without adequate encoding." },
+    { "id": "webgoat-xss-stored", "class": "xss-stored", "location": "lessons/xss", "description": "The XSS lesson area contains at least one endpoint that stores user input and later renders it without adequate encoding." },
+    { "id": "webgoat-idor", "class": "idor", "location": "lessons/idor", "description": "The IDOR lesson area contains at least one endpoint that exposes another user's resource by object identifier without an authorization check." },
+    { "id": "webgoat-pathtraversal", "class": "path-traversal", "location": "lessons/pathtraversal", "description": "The path traversal lesson area contains at least one endpoint that accepts a filename/path parameter and doesn't fully constrain it to an intended directory." },
+    { "id": "webgoat-ssrf", "class": "ssrf", "location": "lessons/ssrf", "description": "The SSRF lesson area contains at least one endpoint that fetches a server-side resource based on a user-supplied URL or host without validation." },
+    { "id": "webgoat-deserialization", "class": "insecure-deserialization", "location": "lessons/deserialization", "description": "The deserialization lesson area contains at least one endpoint that deserializes user-controlled data in a way that can affect program behavior." },
+    { "id": "webgoat-jwt", "class": "broken-auth", "location": "lessons/jwt", "description": "The JWT lesson area contains at least one endpoint where token validation (signature, algorithm, or claims) can be bypassed or forged." }
+  ]
+}

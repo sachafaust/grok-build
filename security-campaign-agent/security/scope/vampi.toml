@@ -1,0 +1,6 @@
+[campaign]
+target = "vampi"
+authorized_by = "sacha.faust@gmail.com"
+
+[network]
+allowed_hosts = ["localhost:5300", "127.0.0.1:5300"]

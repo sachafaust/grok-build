@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -69,10 +70,33 @@ a { color: var(--rule); }
 .pill--refuted, .pill--muted { color: var(--muted); background: var(--paper-panel); }
 .pill--pending { color: var(--accent); background: var(--accent-soft); border-style: dashed; }
 .pill--disputed { color: var(--accent); background: var(--accent-soft); }
+.pill--scope-in { color: var(--rule); background: rgba(47,94,124,0.1); }
+.pill--scope-out { color: var(--muted); background: var(--paper-panel); border-style: dotted; }
 .lightbox-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(10,16,22,0.78); padding: 2rem; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .lightbox-overlay.open { opacity: 1; pointer-events: auto; }
 .lightbox-content { position: relative; background: var(--sheet); border: 1px solid var(--rule); max-width: 95vw; max-height: 95vh; overflow: auto; padding: 2.5rem 2rem 2rem; }
 .lightbox-close { position: absolute; top: 0.5rem; right: 0.5rem; width: 2.2rem; height: 2.2rem; border: 1px solid var(--rule-soft); background: var(--paper-panel); cursor: pointer; font-family: ui-monospace, monospace; }
+.hyp-card { margin: 1.75rem 0; border: 1px solid var(--rule-soft); background: var(--sheet); scroll-margin-top: 1.5rem; }
+.hyp-card-head { padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--rule-soft); background: var(--paper-panel); display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.hyp-card-head h3 { margin: 0; font-family: ui-monospace, monospace; font-size: 1rem; }
+.hyp-card-body { padding: 1rem 1.1rem; }
+.hyp-statement { font-size: 1rem; margin: 0 0 0.9rem; color: var(--ink); }
+.hyp-meta { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1rem; font-size: 0.85rem; }
+.hyp-meta div { display: flex; flex-direction: column; gap: 0.2rem; }
+.hyp-chain { font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--muted); margin-bottom: 1rem; }
+.hyp-chain a { font-family: ui-monospace, monospace; }
+.evidence-block { margin-top: 1rem; }
+.evidence-block summary { cursor: pointer; font-family: ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rule); padding: 0.5rem 0; }
+.evidence-md { border: 1px solid var(--rule-soft); background: var(--paper); padding: 0.9rem 1.1rem; font-size: 0.88rem; }
+.evidence-md h1, .evidence-md h2, .evidence-md h3 { font-family: ui-monospace, monospace; font-size: 0.95rem; margin: 1rem 0 0.4rem; }
+.evidence-md h1:first-child, .evidence-md h2:first-child { margin-top: 0; }
+.evidence-md pre { background: var(--paper-panel); padding: 0.7rem 0.9rem; overflow-x: auto; border: 1px solid var(--rule-soft); font-size: 0.82rem; }
+.evidence-md code { font-size: 0.85em; }
+.evidence-md ul { padding-left: 1.3rem; }
+.evidence-md p { margin: 0.5rem 0; }
+.narrative { font-size: 1rem; }
+.narrative h2, .narrative h3 { font-family: ui-monospace, monospace; }
+.narrative ul { padding-left: 1.3rem; }
 """
 
 LIGHTBOX_JS = """
@@ -112,6 +136,88 @@ def load_decisions(path: Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
+def esc(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def inline_md(s: str) -> str:
+    s = esc(s)
+    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+    return s
+
+
+def markdown_to_html(text: str) -> str:
+    """Minimal, dependency-free markdown->HTML for evidence files: headers,
+    fenced code blocks, bullet lists, bold/inline-code, paragraphs."""
+    lines = text.split("\n")
+    out: list[str] = []
+    i = 0
+    in_list = False
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("```"):
+            lang = line[3:].strip()
+            body = []
+            i += 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                body.append(lines[i])
+                i += 1
+            i += 1
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            cls = f' class="language-{esc(lang)}"' if lang else ""
+            out.append(f"<pre><code{cls}>{esc(chr(10).join(body))}</code></pre>")
+            continue
+        m = re.match(r"^(#{1,3})\s+(.*)$", line)
+        if m:
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            level = len(m.group(1))
+            out.append(f"<h{level}>{inline_md(m.group(2))}</h{level}>")
+            i += 1
+            continue
+        if re.match(r"^[-*]\s+", line):
+            if not in_list:
+                out.append("<ul>")
+                in_list = True
+            item_text = re.sub(r"^[-*]\s+", "", line)
+            out.append(f"<li>{inline_md(item_text)}</li>")
+            i += 1
+            continue
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+        if line.strip() == "":
+            i += 1
+            continue
+        out.append(f"<p>{inline_md(line)}</p>")
+        i += 1
+    if in_list:
+        out.append("</ul>")
+    return "\n".join(out)
+
+
+def decisions_for(hyp_id: str, decisions: list[dict]) -> list[dict]:
+    return [d for d in decisions if d.get("hypothesis_id") == hyp_id or d.get("chosen") == hyp_id]
+
+
+def finding_summary(h: dict, decisions: list[dict]) -> str:
+    own = decisions_for(h["id"], decisions)
+    escalations = [d for d in own if d.get("decision_type") == "validation_escalation"]
+    if escalations:
+        text = escalations[-1].get("reason", "")
+        return text if len(text) <= 160 else text[:157] + "..."
+    if h["status"] == "untested":
+        return "not yet investigated this run"
+    if h["status"] == "refuted":
+        sel = [d for d in own if d.get("decision_type") == "hypothesis_selection"]
+        return sel[-1].get("reason", "refuted") if sel else "refuted"
+    return "—"
+
+
 def audit_pill(h: dict) -> str:
     a = (h.get("audit") or {}).get("status", "pending")
     label = {"audited-confirmed": "audited", "pending": "pending audit", "disputed": "disputed",
@@ -142,8 +248,16 @@ def mermaid_hypothesis_graph(hypotheses: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def render(campaign_id: str, ledger: dict, decisions: list[dict], score_line: str | None) -> str:
+def render(
+    campaign_id: str,
+    ledger: dict,
+    decisions: list[dict],
+    score_line: str | None,
+    campaign_dir: Path,
+    known_issue_classes: set[str] | None = None,
+) -> str:
     hyps = ledger["hypotheses"]
+    known_issue_classes = known_issue_classes or set()
     counts = {}
     audit_counts = {}
     for h in hyps:
@@ -151,6 +265,11 @@ def render(campaign_id: str, ledger: dict, decisions: list[dict], score_line: st
         if h["status"] == "confirmed":
             a = (h.get("audit") or {}).get("status", "pending")
             audit_counts[a] = audit_counts.get(a, 0) + 1
+
+    def scope_pill(h: dict) -> str:
+        if h.get("class") in known_issue_classes:
+            return '<span class="pill pill--scope-in">known-issue</span>'
+        return '<span class="pill pill--scope-out">additional finding</span>'
 
     def evidence_links(h: dict) -> str:
         parts = []
@@ -163,12 +282,85 @@ def render(campaign_id: str, ledger: dict, decisions: list[dict], score_line: st
             parts.append(f'<a href="evidence/{fname}">auditor</a>')
         return " · ".join(parts) if parts else "—"
 
+    # Compact index table — every hypothesis, linking down to its full detail card.
     findings_rows = "\n".join(
-        f"<tr><td><code>{h['id']}</code></td><td>{h.get('class', '—')}</td><td>{h.get('location', '—')}</td>"
+        f'<tr><td><a href="#hyp-{h["id"]}"><code>{h["id"]}</code></a></td>'
+        f"<td>{h.get('class', '—')}</td><td>{scope_pill(h)}</td>"
         f"<td>{status_pill(h['status'])}</td><td>{audit_pill(h)}</td>"
-        f"<td>{evidence_links(h)}</td></tr>"
+        f"<td>{esc(finding_summary(h, decisions))}</td></tr>"
         for h in hyps
     )
+
+    def read_evidence(ref: str | None) -> str | None:
+        if not ref:
+            return None
+        fname = ref.split("/")[-1]
+        path = campaign_dir / "evidence" / fname
+        if not path.exists():
+            return None
+        return markdown_to_html(path.read_text())
+
+    def hyp_card(h: dict) -> str:
+        own_decisions = decisions_for(h["id"], decisions)
+        decision_trail = "\n".join(
+            f"<tr><td>{d.get('round', '—')}</td><td><code>{d.get('decision_type', '—')}</code></td>"
+            f"<td>{esc(d.get('step', ''))}</td><td>{esc(d.get('reason', ''))}</td></tr>"
+            for d in own_decisions
+        ) or '<tr><td colspan="4">no decision log entries reference this hypothesis</td></tr>'
+
+        chain_bits = []
+        if h.get("parent"):
+            chain_bits.append(f'parent: <a href="#hyp-{h["parent"]}">{h["parent"]}</a>')
+        children = h.get("spawned_hypotheses") or []
+        if children:
+            chain_bits.append("spawned: " + ", ".join(f'<a href="#hyp-{c}">{c}</a>' for c in children))
+        chain_html = f'<div class="hyp-chain">{" · ".join(chain_bits)}</div>' if chain_bits else ""
+
+        verifier_html = read_evidence(h.get("evidence_ref"))
+        auditor_html = read_evidence((h.get("audit") or {}).get("evidence_ref"))
+        evidence_html = ""
+        if verifier_html:
+            evidence_html += (
+                '<details class="evidence-block" open><summary>Verifier evidence</summary>'
+                f'<div class="evidence-md">{verifier_html}</div></details>'
+            )
+        if auditor_html:
+            evidence_html += (
+                '<details class="evidence-block" open><summary>Independent auditor evidence</summary>'
+                f'<div class="evidence-md">{auditor_html}</div></details>'
+            )
+
+        audit_notes = (h.get("audit") or {}).get("notes")
+        notes_html = f'<p><strong>Audit notes:</strong> {esc(audit_notes)}</p>' if audit_notes else ""
+
+        return f"""<div class="hyp-card" id="hyp-{h['id']}">
+  <div class="hyp-card-head">
+    <h3>{h['id']}</h3>{status_pill(h['status'])}{audit_pill(h)}{scope_pill(h)}
+  </div>
+  <div class="hyp-card-body">
+    <p class="hyp-statement">{esc(h.get('statement', ''))}</p>
+    <div class="hyp-meta">
+      <div><span class="stat-label">Class</span><span class="stat-value">{esc(h.get('class') or '—')}</span></div>
+      <div><span class="stat-label">Location</span><span class="stat-value">{esc(h.get('location') or '—')}</span></div>
+      <div><span class="stat-label">Priority</span><span class="stat-value">{h.get('priority', '—')}</span></div>
+    </div>
+    {chain_html}
+    {notes_html}
+    <table>
+      <thead><tr><th>Round</th><th>Decision</th><th>Step</th><th>Reason</th></tr></thead>
+      <tbody>{decision_trail}</tbody>
+    </table>
+    {evidence_html}
+  </div>
+</div>"""
+
+    hyp_cards = "\n".join(hyp_card(h) for h in hyps)
+
+    narrative_path = campaign_dir / "narrative.html"
+    narrative_section = ""
+    if narrative_path.exists():
+        narrative_section = f"""<h2>Findings &amp; guidance</h2>
+<div class="panel narrative"><div class="hyp-card-body">{narrative_path.read_text()}</div></div>"""
 
     decision_rows = "\n".join(
         f"<tr><td>{d.get('round', '—')}</td><td><code>{d.get('decision_type', '—')}</code></td>"
@@ -215,15 +407,21 @@ def render(campaign_id: str, ledger: dict, decisions: list[dict], score_line: st
   </pre></div>
 </div>
 
-<h2>Findings vs. known issues</h2>
+<h2>All hypotheses ({len(hyps)})</h2>
+<p class="sub">Every hypothesis this campaign opened, whether confirmed, refuted, or never reached — click an ID for the full trail and evidence.</p>
 <div class="panel">
   <table>
-    <thead><tr><th>ID</th><th>Class</th><th>Location</th><th>Status</th><th>Audit</th><th>Evidence</th></tr></thead>
+    <thead><tr><th>ID</th><th>Class</th><th>Scope</th><th>Status</th><th>Audit</th><th>Finding</th></tr></thead>
     <tbody>{findings_rows}</tbody>
   </table>
 </div>
 
-<h2>Decision log ({len(decisions)} entries)</h2>
+{narrative_section}
+
+<h2>Hypothesis detail</h2>
+{hyp_cards}
+
+<h2>Full decision log ({len(decisions)} entries)</h2>
 <div class="panel">
   <table>
     <thead><tr><th>Round</th><th>Type</th><th>Detail</th></tr></thead>
@@ -248,6 +446,7 @@ def main() -> int:
     decisions = load_decisions(campaign_dir / "decisions.jsonl")
 
     score_line = None
+    known_issue_classes: set[str] = set()
     if args.gym:
         import subprocess
         result = subprocess.run(
@@ -258,7 +457,18 @@ def main() -> int:
             if "audited-confirmed" in line or "PASS" in line:
                 score_line = line.strip()
 
-    html = render(args.campaign_id, ledger, decisions, score_line)
+        registry = load(REPO_ROOT / "security" / "gyms" / "registry.json")
+        entry = next((e for e in registry["gyms"] if e["id"] == args.gym), None)
+        if entry:
+            known_issues = load(REPO_ROOT / entry["known_issues_ref"])
+            # ledger-match uses "class"; live-api (e.g. juice-shop) uses "key"
+            known_issue_classes = {
+                i.get("class") or i.get("key")
+                for i in known_issues["issues"]
+                if i.get("class") or i.get("key")
+            }
+
+    html = render(args.campaign_id, ledger, decisions, score_line, campaign_dir, known_issue_classes)
     out_path = campaign_dir / "report.html"
     out_path.write_text(html)
     print(str(out_path))

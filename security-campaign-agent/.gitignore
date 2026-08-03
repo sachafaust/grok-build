@@ -1,3 +1,4 @@
 targets/
 __pycache__/
 *.pyc
+test-results/

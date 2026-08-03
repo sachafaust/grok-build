@@ -640,6 +640,10 @@ regardless of finding"]
     </div>
     <p><code class="inline">verifiable</code> means ground truth exists to score against — either live, via a target's own scoreboard API, or curated by hand into <code class="inline">known_issues_ref</code>, a flat list of documented vulnerability class, location, and difficulty. Every tier-<em class="term">easy</em> seed entry below is verifiable one way or the other; that's what qualifies it for tier <em class="term">easy</em> in the first place, not just that it's simple to run.</p>
     <p>One convention worth fixing now rather than discovering the need for it later: for a live-scoreboard target, a hypothesis's <code class="inline">class</code> field should be set to that specific challenge's exact key (Juice Shop: e.g. <code class="inline">loginAdminChallenge</code>), not a generic vulnerability category. Several of a scoreboard's own challenges often share one OWASP category — three different Sensitive Data Exposure challenges, say — so a generic class can't tell which specific known issue an audited-confirmed hypothesis actually settles. The exact key can.</p>
+
+    <h3>Destination, not route</h3>
+    <p>A <code class="inline">known-issues.json</code> entry is a claim about what exists and where — never about how it should be found. Some gyms actively work against that boundary: a lesson-structured target like WebGoat ships its own hint text and "show solution" panels as part of the normal learner experience, and it's tempting to let curation (or the agent itself) lean on that scaffolding since it's right there, already written, already correct. Doing so quietly changes what the campaign is testing — instead of measuring whether the loop can reason its way to a finding, it measures whether the loop can follow a worked example. A real adversary doesn't get the teacher's edition.</p>
+    <p>Two places this has to be enforced, not just intended: the known-issues file itself should describe the vulnerability class and location, never a copied or paraphrased exploitation narrative from the target's own documentation; and the orchestrator's, verifier's, and auditor's instructions should say explicitly not to consult a target's hints, walkthroughs, or solution text as a discovery input. Two independent roles reasoning from the same source and reaching the same conclusion is the corroboration this design is built around (§I.4a) — two roles reading the same answer key isn't corroboration at all, it's the same bias twice.</p>
     <table class="spec">
       <thead><tr><th>Target</th><th>Vuln classes</th><th>Ground truth</th></tr></thead>
       <tbody>
@@ -1061,6 +1065,7 @@ after downgrade?"}
       <li><a href="#p4-caution">IV.6 A cautionary note</a></li>
       <li><a href="#p4-msft">IV.7 Microsoft's Project Perception &amp; MDASH</a></li>
       <li><a href="#p4-codex">IV.8 OpenAI's Codex Security</a></li>
+      <li><a href="#p4-autoresearch">IV.9 karpathy/autoresearch</a></li>
     </ol>
   </nav>
 
@@ -1353,6 +1358,14 @@ not a bolt-on mode"]
     <p>Of the two real gaps, <code class="inline">security-diff-scan</code> is the one worth prioritizing if this design ever needs it: nothing here handles rerunning the same campaign against the same target months later and asking what changed. <code class="inline">triage-finding</code> matters less for the negative-security-validation use case this design targets, since it's built for ingesting external scanner backlogs rather than generating and chasing hypotheses live — a real capability, just not one this particular mission needs first.</p>
   </section>
 
+  <section id="p4-autoresearch">
+    <p class="sec-eyebrow">IV.9</p>
+    <h2>karpathy/autoresearch</h2>
+    <p>Raised as "should we integrate this, or borrow its concept?" — worth a direct verdict rather than a hedge. It's real: 93k stars, MIT license, and its whole control loop is a single ~150-line <code class="inline">program.md</code> that drives an agent through repeated cycles of proposing a change to a training recipe, running it, and deciding whether to keep it. That's superficially close to this design's round loop, and close enough in spirit that it's worth checking seriously rather than dismissing on vibes.</p>
+    <p>It doesn't transfer structurally. It has no independent verification of any kind — a run's own report of "this improved the metric" is taken at face value, which is exactly the self-reporting problem §I.4a's auditor exists to close. It has no hypothesis chaining or ledger — each cycle proposes one change and evaluates it, with no equivalent of a confirmed edge becoming the next round's target. It has no gym concept, since its "target" is always the same training run, not a library of scored environments. And it has no cross-run skill-promotion mechanism — each run starts cold. None of that is a criticism of autoresearch on its own terms; a single-file ML-experiment loop doesn't need any of it. It just means there's no architecture here worth adopting wholesale.</p>
+    <p>One idea is worth taking on its own merits, independent of the rest: autoresearch weighs a proposed change against both how much it helps <em class="term">and</em> how much complexity it adds, rather than chasing every improvement a run turns up. Translated into this design's vocabulary, that's a real refinement to the priority heuristic in §V.5 — see the addition there.</p>
+  </section>
+
   <div class="sources">
     <p>Sources — live search, July 2026</p>
     <ul>
@@ -1533,6 +1546,7 @@ go wide instead"]
       </div>
       <p class="zoom-hint">⤢ click diagram to enlarge</p>
     </div>
+    <p>A fifth factor worth adding to the four above, borrowed from karpathy/autoresearch (§IV.9): weigh how much additional validation complexity a candidate hypothesis would cost against how much it would actually add — a new vulnerability class, a materially different location or mechanism, or evidence the existing finding is wrong — versus a hypothesis that's really just a variant angle on something already audited-confirmed. The gym runs surfaced exactly this pattern: a confirmed JWT forgery flaw left three sibling hypotheses (a second forgery mechanism, an algorithm-confusion variant, a header-injection variant on the same provider) sitting untested, correctly, because each would have cost a full verification round to prove something the ledger's class-based scoring already credited. That was the right call by instinct; scoring it explicitly means a future campaign makes the same call by rule instead of getting lucky on priority-order.</p>
   </section>
 
   <section id="p5-stopping">

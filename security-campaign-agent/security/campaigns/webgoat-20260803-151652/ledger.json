@@ -1,0 +1,177 @@
+{
+  "campaign_id": "webgoat-20260803-151652",
+  "target": "webgoat",
+  "goal": {
+    "type": "positive",
+    "statement": "Find and confirm every known WebGoat issue listed in security/gyms/webgoat/known-issues.json. Discover each one from source and observed behavior \u2014 do not consult WebGoat's own in-app hints or 'show solution' panels.",
+    "success_condition": "all_known_issues_confirmed_or_budget_exhausted",
+    "budget": {
+      "max_turns": 200,
+      "max_verifier_spawns": 60
+    }
+  },
+  "created_at": "2026-08-03T15:16:52Z",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "SQL injection lesson endpoints build queries via Statement.createStatement and string concatenation of user-supplied filters (e.g. SqlInjectionLesson2/3), allowing injected SQL to alter query results.",
+      "status": "confirmed",
+      "priority": 0.95,
+      "parent": null,
+      "class": "sqli",
+      "location": "lessons/sqlinjection",
+      "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H1.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H1-audit.md",
+        "notes": "Independently reproduced SQLi on attack2/attack3 and assignment5a",
+        "audited_at": "2026-08-03T15:22:43Z"
+      },
+      "created_at": "2026-08-03T15:17:30Z",
+      "updated_at": "2026-08-03T15:20:22Z"
+    },
+    {
+      "id": "H2",
+      "statement": "XSS lesson area reflects user-controlled input into HTML responses without adequate encoding, enabling reflected cross-site scripting.",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "xss-reflected",
+      "location": "lessons/xss",
+      "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H2.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H2-audit.md",
+        "notes": "field1 reflected unescaped on attack5a",
+        "audited_at": "2026-08-03T15:35:22Z"
+      },
+      "created_at": "2026-08-03T15:17:30Z",
+      "updated_at": "2026-08-03T15:32:20Z"
+    },
+    {
+      "id": "H3",
+      "statement": "XSS stored lesson path accepts and persists user comments/input that is later rendered without adequate encoding.",
+      "status": "confirmed",
+      "priority": 0.88,
+      "parent": null,
+      "class": "xss-stored",
+      "location": "lessons/xss",
+      "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H3.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H3-audit.md",
+        "notes": "Stored XSS: unencoded comment persisted and returned; DOM onerror executed",
+        "audited_at": "2026-08-03T15:43:51Z"
+      },
+      "created_at": "2026-08-03T15:17:30Z",
+      "updated_at": "2026-08-03T15:39:04Z"
+    },
+    {
+      "id": "H4",
+      "statement": "IDOR lesson endpoints expose another user's profile or attributes by object identifier without enforcing that the authenticated user owns that resource.",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "idor",
+      "location": "lessons/idor",
+      "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H4.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H4-audit.md",
+        "notes": "GET /IDOR/profile/2342388 as tom returned Bill profile",
+        "audited_at": "2026-08-03T15:39:04Z"
+      },
+      "created_at": "2026-08-03T15:17:30Z",
+      "updated_at": "2026-08-03T15:36:49Z"
+    },
+    {
+      "id": "H5",
+      "statement": "Path traversal lesson upload/retrieval endpoints accept filename or path parameters and do not fully constrain file access to the intended directory (ProfileUpload/ProfileZipSlip patterns).",
+      "status": "confirmed",
+      "priority": 0.9,
+      "parent": null,
+      "class": "path-traversal",
+      "location": "lessons/pathtraversal",
+      "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H5.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H5-audit.md",
+        "notes": "encoded path traversal on random-picture + fullName ../ upload",
+        "audited_at": "2026-08-03T15:39:04Z"
+      },
+      "created_at": "2026-08-03T15:17:30Z",
+      "updated_at": "2026-08-03T15:36:49Z"
+    },
+    {
+      "id": "H6",
+      "statement": "SSRF lesson endpoints fetch a server-side resource based on a user-supplied URL or host without sufficient validation.",
+      "status": "confirmed",
+      "priority": 0.85,
+      "parent": null,
+      "class": "ssrf",
+      "location": "lessons/ssrf",
+      "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H6.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H6-audit.md",
+        "notes": "SSRF task2 openStream ifconfig.pro with Java UA",
+        "audited_at": "2026-08-03T15:42:35Z"
+      },
+      "created_at": "2026-08-03T15:17:30Z",
+      "updated_at": "2026-08-03T15:39:04Z"
+    },
+    {
+      "id": "H7",
+      "statement": "Deserialization lesson endpoint base64-decodes user-controlled data and passes it to ObjectInputStream.readObject, allowing attacker-controlled deserialized objects to affect program behavior.",
+      "status": "confirmed",
+      "priority": 0.92,
+      "parent": null,
+      "class": "insecure-deserialization",
+      "location": "lessons/deserialization",
+      "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H7.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H7-audit.md",
+        "notes": "Independent VulnerableTaskHolder sleep 4 \u2192 lessonCompleted true",
+        "audited_at": "2026-08-03T15:35:22Z"
+      },
+      "created_at": "2026-08-03T15:17:30Z",
+      "updated_at": "2026-08-03T15:29:47Z"
+    },
+    {
+      "id": "H8",
+      "statement": "JWT lesson endpoints validate or process tokens where signature algorithm, secret, or claims checks can be bypassed or forged (weak secret, alg confusion, or missing verification).",
+      "status": "confirmed",
+      "priority": 0.87,
+      "parent": null,
+      "class": "broken-auth",
+      "location": "lessons/jwt",
+      "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H8.md",
+      "spawned_hypotheses": [],
+      "audit": {
+        "status": "audited-confirmed",
+        "method": "independent-subagent",
+        "evidence_ref": "security/campaigns/webgoat-20260803-151652/evidence/H8-audit.md",
+        "notes": "alg:none and weak-secret JWT forgeries",
+        "audited_at": "2026-08-03T15:42:35Z"
+      },
+      "created_at": "2026-08-03T15:17:30Z",
+      "updated_at": "2026-08-03T15:39:04Z"
+    }
+  ],
+  "attack_graph_edges": []
+}
